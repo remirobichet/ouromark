@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="logo" id="logo" viewBox="0 0 32 32" width="32" height="32" color="#56bfa3" aria-hidden="true">
+  <!--
+    The logo of src/logo.svg in the dark theme's verdigris, for the README on a dark background.
+    Edit src/logo.svg first, then copy it here: test/logo.test.js checks that both stay the same drawing.
+  -->
+  <mask id="ouromark-notch" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
+    <rect width="32" height="32" fill="#fff"/>
+    <polygon points="21.24,3.02 23,3.88 23.55,8.71 19.5,9.94 18.62,9.51"/>
+  </mask>
+  <g mask="url(#ouromark-notch)">
+    <circle class="body" cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" stroke-width="5" pathLength="360" stroke-dasharray="300 360" transform="rotate(-60 16 16)"/>
+  </g>
+  <!-- The forked tongue, red, pointing at the tail. Hidden here: only theme.css makes it flick out. -->
+  <path class="tongue" d="M12.5 6.91 C14 6.1 15.4 7.7 17 6.91 M17 6.91 L18.9 5.6 M17 6.91 L18.9 8.2" fill="none" stroke="#a8322a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+  <circle class="head" cx="10.75" cy="6.91" r="3.6" fill="currentColor"/>
+</svg>

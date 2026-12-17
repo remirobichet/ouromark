@@ -7,8 +7,8 @@ Setup: `npm run build`, then open `dist/index.html` in the browser. Use a privat
 | # | Check | Expected |
 |---|-------|----------|
 | 1 | Fill in the installer, drag the button into the bookmarks bar | A bookmark appears, with the chosen name |
-| 2 | Click the bookmark | The page opens with the logo as its tab icon, shows the profile and the repository, and says "Security policy active" at the bottom. Back in the bookmarks bar, note whether the bookmark now shows the logo too (Chrome may keep its default icon for a `data:` address) |
-| 3 | Paste the token, drop an export, back up | The summary is right, the logo next to the title closes (the head bites the tail), the commit appears on GitHub with a message like `personal · 1,234 bookmarks · 2026-12-16 17:50` |
+| 2 | Click the bookmark | The page opens with the logo as its tab icon; the logo next to the title coils once (the body grows from the tail, the head lands just before it), then flicks its red tongue at the tail every 5 seconds. The page shows the profile and the repository, and says "Security policy active" at the bottom. Back in the bookmarks bar, note whether the bookmark now shows the logo too (Chrome may keep its default icon for a `data:` address) |
+| 3 | Paste the token, drop an export, back up | The summary is right, the logo does not close, the commit appears on GitHub with a message like `personal · 1,234 bookmarks · 2026-12-16 17:50` |
 | 4 | Drop the same export again | "Already backed up: this export is identical to the last backup" |
 | 5 | Open `<profile>/bookmarks.html` on GitHub | No dates, no icons, one line per bookmark, no Ouromark bookmark |
 | 6 | Import that file in `chrome://bookmarks` | Folders and order are preserved |

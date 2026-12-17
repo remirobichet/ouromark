@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" class="logo" id="logo" viewBox="0 0 32 32" width="32" height="32" color="#23705f" aria-hidden="true">
   <!--
     Ouromark: a snake ring whose tail is cut like a bookmark ribbon (the swallowtail notch).
-    Open, the head waits before the tail. With the class "closed", it moves into the notch:
-    the ouroboros bites its tail. The build inserts this file into both pages.
+    The head waits before the tail, at the end of the body's stroke. In the pages, theme.css
+    makes the snake coil once as the page opens, then flick its tongue every 5 s.
+    The build inserts this file into both pages. docs/logo-dark.svg is the same logo,
+    in the dark theme's verdigris, for the README on a dark background.
   -->
   <mask id="ouromark-notch" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32">
     <rect width="32" height="32" fill="#fff"/>
@@ -11,5 +13,7 @@
   <g mask="url(#ouromark-notch)">
     <circle class="body" cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" stroke-width="5" pathLength="360" stroke-dasharray="300 360" transform="rotate(-60 16 16)"/>
   </g>
+  <!-- The forked tongue, red, pointing at the tail. Hidden here: only theme.css makes it flick out. -->
+  <path class="tongue" d="M12.5 6.91 C14 6.1 15.4 7.7 17 6.91 M17 6.91 L18.9 5.6 M17 6.91 L18.9 8.2" fill="none" stroke="#a8322a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
   <circle class="head" cx="10.75" cy="6.91" r="3.6" fill="currentColor"/>
 </svg>

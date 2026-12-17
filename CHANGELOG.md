@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, any version may change the format or the behavior.
 
+## Unreleased
+
+- The logo no longer bites its tail after a backup. Instead, it coils once as the page opens: the body grows from the tail and the head lands just before it. Then, every 5 seconds, its red forked tongue flicks at its tail. With reduced motion, it is drawn at rest, without its tongue.
+
 ## 0.4.0 (2026-12-17)
 
 - Restore from the bookmark: **Restore a previous backup**, under the steps, lists the 20 most recent backups of the profile and downloads the chosen one, ready for **Import bookmarks**. Older backups are one link away, in the history on GitHub. The security policy is unchanged: the page still connects to `api.github.com` only. See `docs/restore.md`.

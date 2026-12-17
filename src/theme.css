@@ -42,13 +42,26 @@ code { font: .9em var(--mono); }
 kbd { padding: 0 .3rem; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: .25rem; font: .8rem var(--mono); }
 :focus-visible { outline: 2px solid var(--verdigris); outline-offset: 2px; }
 
-/* The logo (src/logo.svg): the snake waits before its tail; .closed makes it bite. */
+/* The logo (src/logo.svg): the snake waits before its tail. As the page opens, it coils once:
+   the body grows clockwise from the tail and the head rides its tip, down to where it waits.
+   Both animations share one duration and easing, so the head stays on the tip. */
 .masthead { display: flex; align-items: center; gap: calc(var(--gutter) - var(--mark)); }
 .logo { flex: none; width: var(--mark); height: var(--mark); color: var(--verdigris); }
-.logo .body { transition: stroke-dasharray 1s cubic-bezier(.6, 0, .2, 1); }
-.logo .head { transform-origin: 16px 16px; transition: transform 1s cubic-bezier(.6, 0, .2, 1); }
-.logo.closed .body { stroke-dasharray: 360 360; }
-.logo.closed .head { transform: rotate(60deg); }
+.logo .body { animation: logo-grow 1.2s cubic-bezier(.65, 0, .35, 1) .15s both; }
+.logo .head { transform-origin: 16px 16px; animation: logo-ride 1.2s cubic-bezier(.65, 0, .35, 1) .15s both, logo-appear .25s ease-out .15s both; }
+@keyframes logo-grow { from { stroke-dasharray: 0 360; } to { stroke-dasharray: 300 360; } }
+@keyframes logo-ride { from { transform: rotate(-300deg); } to { transform: none; } }
+@keyframes logo-appear { from { opacity: 0; } to { opacity: 1; } }
+/* Once coiled, the snake flicks its tongue at its tail every 5 s: out, a quiver, back in (0.5 s). */
+.logo .tongue { stroke: var(--madder); transform-origin: 12.5px 6.91px; animation: logo-tongue 5s ease-in-out 1.5s infinite backwards; }
+@keyframes logo-tongue {
+  0% { opacity: 1; transform: scaleX(0); }
+  3% { transform: scaleX(1); }
+  5% { transform: scaleX(.7); }
+  7% { transform: scaleX(1); }
+  10% { opacity: 1; transform: scaleX(0); }
+  10.01%, 100% { opacity: 0; transform: scaleX(0); }
+}
 
 /* The thread: steps on one line, like a commit graph. */
 .thread { list-style: none; margin: 2.25rem 0 0; padding: 0; }
@@ -130,5 +143,5 @@ label { display: block; margin: .9rem 0 .3rem; font-size: .875rem; color: var(--
   .facts dd { margin-bottom: .5rem; overflow-wrap: break-word; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { transition: none !important; animation: none !important; }
 }
