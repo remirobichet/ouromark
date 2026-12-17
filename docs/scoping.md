@@ -35,12 +35,12 @@ The prototype pages are archived in [`poc/`](../poc/).
 - An installer: a page that generates the bookmark, already configured (repository + profile).
 - The backup: you drop the export, the tool cleans it, shows a preview, then creates the commit in the profile's folder.
 - Several profiles: one bookmark per profile, each one writing to its own folder in the repository.
-- Restoring, documented but done from the GitHub interface (not in the tool).
+- Restoring: the tool lists the profile's recent backups and downloads the chosen one. Importing it stays a step in the browser (see §4).
 - Installation documentation: create the repository, create the token, install the bookmark.
 
 ### Out of V1
 
-- History and download of versions inside the tool.
+- Browsing the whole history inside the tool: it lists the 20 most recent backups and links to GitHub for older ones.
 - Detailed summary of changes, comparison between two versions.
 - Restoring a single folder.
 - Backup reminder.
@@ -65,12 +65,15 @@ The prototype pages are archived in [`poc/`](../poc/).
 5. Check the preview: number of bookmarks and folders, or "identical to the last backup".
 6. Click **Push**: the commit is created and the tool shows a link to it on GitHub.
 
-### Restore (through GitHub in V1)
+### Restore
 
-1. In the repository, open `personal/bookmarks.html` → **History**, then pick a version.
-2. Download it with the **Raw** / **Download** button.
-3. `chrome://bookmarks` → ⋮ → **Import bookmarks**.
-4. Chrome puts the import in a separate folder: it has to be moved back into place by hand.
+1. Click the "💾 Back up personal" bookmark and paste the token.
+2. Open **Restore a previous backup**: the tool lists the 20 most recent backups of the profile.
+3. Click **Download** next to the version to restore: the tool reads it from GitHub and saves it as a file.
+4. `chrome://bookmarks` → ⋮ → **Import bookmarks**, then choose that file.
+5. Chrome puts the import in a separate folder: it has to be moved back into place by hand.
+
+The same works from GitHub alone: open `personal/bookmarks.html` → **History**, pick a version, then **Download raw file**.
 
 ## 5. Format in the repository
 
@@ -116,7 +119,7 @@ This single file plays two roles: its differences between versions are readable 
 
 - Manual backup: the history only exists on the days you remember to export. This is the main limitation.
 - The token has to be pasted again at each opening. Password manager extensions cannot fill it (see §10).
-- Restoring adds the imported bookmarks instead of replacing the current ones: tidying up stays manual.
+- Restoring adds the imported bookmarks instead of replacing the current ones: tidying up stays manual. The page cannot write to the browser's bookmarks: it can only hand over a file to import.
 - The tool relies on a Chrome rule that allows opening a `data:` page from a bookmark. If Chrome changes it, the fallback is to open the page as a local file.
 - Desktop only: bookmark export does not exist on mobile.
 
@@ -142,3 +145,7 @@ Confirmed on 2026-12-17:
 Confirmed on 2026-12-17, for 0.3.0:
 
 - **No autofill of the token by password manager extensions.** Tested with Bitwarden: it offers nothing on the `data:` page, even with a sign-in form, nor on the page opened as a local file with file access allowed. Only a page hosted on a real domain would work, and that would let the code that sees the token change without the user (§7). The page keeps the paste: the token field has the focus at opening, <kbd>Enter</kbd> reads GitHub, and the tab title names the profile for managers that type into any window (KeePass Auto-Type).
+
+Confirmed on 2026-12-17, for 0.4.0:
+
+- **Restoring moves into the tool**, as far as a download: the page lists the profile's 20 most recent backups and saves the chosen one as a file, ready for **Import bookmarks**. It saves through a `Blob` and an `<a download>` link. A test on 2026-12-17, from a real bookmark in Chrome and in headless Chrome and Edge, showed that a `data:` page under Ouromark's security policy can do this; the policy is unchanged, the version is read from `api.github.com`. The import itself stays manual: no page can write to the browser's bookmarks.

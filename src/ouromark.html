@@ -72,6 +72,16 @@
   </ol>
 
   <p class="status" id="status" role="status"></p>
+
+  <details class="aside" id="restore">
+    <summary>Restore a previous backup</summary>
+    <p class="note" id="restore-help">Download a backup, then import it in the bookmarks manager.</p>
+    <p class="note" id="restore-note"></p>
+    <ol class="versions" id="versions" aria-label="Backups, newest first" hidden></ol>
+    <p class="note" id="restore-more" hidden></p>
+    <p class="status" id="restore-status" role="status"></p>
+  </details>
+
   <p class="note policy" id="policy"></p>
 </main>
 <!-- The installer replaces the placeholder below with this bookmark's configuration. -->
@@ -162,11 +172,35 @@ const core = (() => {
 
   const plural = (count, word) => `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`;
 
+  /** "2026-12-16 17:50", in local time. */
+  function localTime(date) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
   /** "personal · 1,234 bookmarks · 2026-12-16 17:50", in local time. */
   function commitMessage(profile, bookmarks, date) {
-    const pad = n => String(n).padStart(2, '0');
-    const when = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-    return `${profile} · ${plural(bookmarks, 'bookmark')} · ${when}`;
+    return `${profile} · ${plural(bookmarks, 'bookmark')} · ${localTime(date)}`;
+  }
+
+  /**
+   * How the restore list shows a backup: when it was made, in local time, and what it holds.
+   * For a commit made by Ouromark, "1,234 bookmarks"; for any other, its message's first line.
+   */
+  function describeVersion(version) {
+    const first = version.message.split('\n')[0];
+    const ours = /^[\w.-]+ · (.+) · \d{4}-\d\d-\d\d \d\d:\d\d$/.exec(first);
+    return { when: localTime(new Date(version.date)), what: ours ? ours[1] : first };
+  }
+
+  /** "bookmarks-personal-2026-12-16-1750.html": the name of a downloaded backup, in local time. */
+  function restoreFileName(profile, date) {
+    return `bookmarks-${profile}-${localTime(date).replace(' ', '-').replace(':', '')}.html`;
+  }
+
+  /** The file's whole history on GitHub, for backups older than the list. */
+  function historyUrl(repo, branch, path) {
+    return `https://github.com/${repo}/commits/${branch.split('/').map(encodeURIComponent).join('/')}/${path}`;
   }
 
   /** Validates a destination. Accepts a full GitHub URL for the repository. */
@@ -189,8 +223,8 @@ const core = (() => {
   }
 
   /**
-   * How to export in this browser ('chrome', 'edge' or 'brave'). A page cannot link to
-   * chrome://bookmarks: browsers block it. So it gives the shortcut that opens the manager.
+   * How to export and import in this browser ('chrome', 'edge' or 'brave'). A page cannot link
+   * to chrome://bookmarks: browsers block it. So it gives the shortcut that opens the manager.
    */
   function exportHelp(browser, mac) {
     const edge = browser === 'edge';
@@ -199,6 +233,7 @@ const core = (() => {
       manager: edge ? 'favorites' : 'bookmarks manager',
       address: { edge: 'edge://favorites', brave: 'brave://bookmarks' }[browser] ?? 'chrome://bookmarks',
       menu: edge ? '⋯ menu, Export favorites' : '⋮ menu, Export bookmarks',
+      importMenu: edge ? '⋯ menu, Import favorites' : '⋮ menu, Import bookmarks',
     };
   }
 
@@ -275,6 +310,21 @@ const core = (() => {
         return { sha: data.sha, text: await raw.text() };
       },
 
+      /** The most recent commits that changed the file, newest first: one per backup. */
+      async listVersions(repo, path, branch, count = 20) {
+        const query = `path=${encodeURIComponent(path)}&sha=${encodeURIComponent(branch)}&per_page=${count}`;
+        const response = await call('GET', `/repos/${repo}/commits?${query}`);
+        if (response.status === 409) throw new Error('The repository is empty: there is no backup to restore yet.');
+        if (response.status === 404) {
+          const { message = '' } = await response.json().catch(() => ({}));
+          if (/sha|commit/i.test(message)) throw new Error(`The branch "${branch}" does not exist in this repository.`);
+          throw new Error(explain(404, message));
+        }
+        if (!response.ok) throw await failure(response);
+        const commits = await response.json();
+        return commits.map(c => ({ sha: c.sha, url: c.html_url, message: c.commit.message, date: c.commit.committer.date }));
+      },
+
       /** Writes the file, which creates one commit. */
       async writeFile(repo, path, branch, { text, sha, message }) {
         const response = await call('PUT', contentsPath(repo, path), {
@@ -287,7 +337,10 @@ const core = (() => {
     };
   }
 
-  return { cleanExport, isOuromarkUrl, utf8ToBase64, base64ToUtf8, plural, commitMessage, normalizeConfig, pageTitle, exportHelp, readConfig, connect };
+  return {
+    cleanExport, isOuromarkUrl, utf8ToBase64, base64ToUtf8, plural, commitMessage, describeVersion, restoreFileName,
+    historyUrl, normalizeConfig, pageTitle, exportHelp, readConfig, connect,
+  };
 })();
 
 // The page itself.
@@ -314,9 +367,13 @@ if (typeof document !== 'undefined') {
       : brands.includes('Microsoft Edge') || /\bEdg\//.test(navigator.userAgent) ? 'edge' : 'chrome';
     const mac = /mac/i.test(navigator.userAgentData?.platform ?? navigator.platform);
     const help = core.exportHelp(browser, mac);
-    const keys = help.keys.flatMap((key, i) => [...(i ? [' + '] : []), Object.assign(document.createElement('kbd'), { textContent: key })]);
-    const address = Object.assign(document.createElement('code'), { textContent: help.address });
-    $('export-help').replaceChildren('Press ', ...keys, ` to open the ${help.manager} (`, address, `), then ${help.menu}.`);
+    const manager = () => [
+      ...help.keys.flatMap((key, i) => [...(i ? [' + '] : []), Object.assign(document.createElement('kbd'), { textContent: key })]),
+      ` to open the ${help.manager} (`, Object.assign(document.createElement('code'), { textContent: help.address }), ')',
+    ];
+    $('export-help').replaceChildren('Press ', ...manager(), `, then ${help.menu}.`);
+    $('restore-help').replaceChildren('Download a backup, press ', ...manager(), `, then ${help.importMenu}.`,
+      ' Its bookmarks arrive in a new folder, next to your current ones.');
   }
 
   // Without the security policy, building a function from a string would work.
@@ -357,8 +414,8 @@ if (typeof document !== 'undefined') {
     $('push').hidden = safe;
   }
 
-  function status(kind, text, link) {
-    const element = $('status');
+  function status(kind, text, link, where = 'status') {
+    const element = $(where);
     element.className = `status ${kind}`;
     element.replaceChildren(text);
     if (link) {
@@ -464,10 +521,115 @@ if (typeof document !== 'undefined') {
       safe = true;
       showProgress();
       status('ok', `Backed up to ${current.target.repo}.`, { href: result.commitUrl, text: 'See the commit' });
+      listVersions();
     } catch (error) {
       status('ko', error.message);
     }
   });
+
+  // Restore: lists the recent backups of the profile, and downloads the chosen one as a file to import.
+  const VERSIONS = 20;
+  let listing = 0;      // to ignore answers to outdated lists
+
+  const restoreStatus = (kind, text) => status(kind, text, null, 'restore-status');
+
+  function restoreNote(text) {
+    $('restore-note').textContent = text;
+    $('restore-note').hidden = !text;
+  }
+
+  // Hides the list, which may belong to another token or destination.
+  function clearVersions() {
+    listing++;
+    $('versions').hidden = true;
+    $('restore-more').hidden = true;
+    restoreNote('');
+    restoreStatus('', '');
+  }
+
+  async function listVersions() {
+    if (!$('restore').open) return;
+    clearVersions();
+    const id = listing;
+    const token = $('token').value.trim();
+    if (!token) return restoreNote('Paste your GitHub token above to list your backups.');
+    let target;
+    try {
+      target = destination();
+    } catch (error) {
+      return restoreStatus('ko', error.message);
+    }
+    restoreNote('Reading your backups on GitHub…');
+    try {
+      const github = core.connect(token);
+      const branch = target.branch || (await github.repository(target.repo)).defaultBranch;
+      const path = `${target.profile}/bookmarks.html`;
+      const versions = await github.listVersions(target.repo, path, branch, VERSIONS);
+      if (id !== listing) return;
+      if (!versions.length) return restoreNote('There is no backup of this profile yet.');
+      restoreNote('');
+      $('versions').replaceChildren(...versions.map(version => versionRow(version, { github, target, path })));
+      $('versions').hidden = false;
+      const history = Object.assign(document.createElement('a'), {
+        href: core.historyUrl(target.repo, branch, path), textContent: 'history on GitHub', target: '_blank', rel: 'noopener',
+      });
+      $('restore-more').replaceChildren(versions.length < VERSIONS ? 'All your backups are listed. They are also in the '
+        : `These are the ${VERSIONS} most recent backups. Older ones are in the `, history, '.');
+      $('restore-more').hidden = false;
+    } catch (error) {
+      if (id !== listing) return;
+      restoreNote('');
+      restoreStatus('ko', error.message);
+    }
+  }
+
+  function versionRow(version, { github, target, path }) {
+    const { when, what } = core.describeVersion(version);
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'button quiet', textContent: 'Download' });
+    button.setAttribute('aria-label', `Download the backup of ${when}`);
+    button.addEventListener('click', async () => {
+      const id = listing;
+      restoreStatus('', `Reading the backup of ${when}…`);
+      try {
+        const file = await github.readFile(target.repo, path, version.sha);
+        if (id !== listing) return;
+        if (!file) throw new Error('This version holds no backup: the file was deleted in it.');
+        const name = core.restoreFileName(target.profile, new Date(version.date));
+        download(file.text, name);
+        let content = '';
+        try {
+          const backup = core.cleanExport(file.text);
+          content = `: ${core.plural(backup.bookmarks, 'bookmark')} in ${core.plural(backup.folders, 'folder')}`;
+        } catch {
+          // Not a format Ouromark reads, such as a file edited by hand: it is downloaded as it is.
+        }
+        restoreStatus('ok', `Downloaded ${name}${content}.`);
+      } catch (error) {
+        if (id !== listing) return;
+        restoreStatus('ko', error.message);
+      }
+    });
+    const commit = Object.assign(document.createElement('a'), { href: version.url, textContent: what, target: '_blank', rel: 'noopener' });
+    const text = document.createElement('div');
+    text.append(Object.assign(document.createElement('div'), { textContent: when }),
+      Object.assign(document.createElement('div'), { className: 'note' }));
+    text.lastChild.append(commit);
+    const row = document.createElement('li');
+    row.append(text, button);
+    return row;
+  }
+
+  // Saves the text as a file. A data: page may do it: tested in Chrome and Edge (docs/scoping.md, §10).
+  function download(text, name) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/html;charset=utf-8' }));
+    const link = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  $('restore').addEventListener('toggle', listVersions);
 
   async function useFile(file) {
     if (!file) return;
@@ -506,14 +668,19 @@ if (typeof document !== 'undefined') {
     event.preventDefault();
     clearTimeout(typing);
     prepare();
+    listVersions();
   });
 
   let typing;
   for (const id of ['token', 'repo', 'profile', 'branch']) {
     $(id).addEventListener('input', () => {
       reset();
+      clearVersions();
       clearTimeout(typing);
-      typing = setTimeout(prepare, 500);
+      typing = setTimeout(() => {
+        prepare();
+        listVersions();
+      }, 500);
     });
   }
 

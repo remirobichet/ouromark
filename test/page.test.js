@@ -95,6 +95,28 @@ describe('commitMessage', () => {
   });
 });
 
+describe('restore', () => {
+  it('describes a backup made by Ouromark by its content, in local time', () => {
+    const date = new Date(2026, 11, 16, 17, 50);
+    const version = { message: core.commitMessage('personal', 1234, date), date: date.toISOString() };
+    assert.deepEqual(plain(core.describeVersion(version)), { when: '2026-12-16 17:50', what: '1,234 bookmarks' });
+  });
+
+  it('describes any other commit by its first line', () => {
+    const version = { message: 'Fix a title by hand\n\nDetails.', date: new Date(2027, 0, 2, 3, 4).toISOString() };
+    assert.deepEqual(plain(core.describeVersion(version)), { when: '2027-01-02 03:04', what: 'Fix a title by hand' });
+  });
+
+  it('names the downloaded file after the profile and the time of the backup', () => {
+    assert.equal(core.restoreFileName('work', new Date(2026, 11, 16, 7, 5)), 'bookmarks-work-2026-12-16-0705.html');
+  });
+
+  it('links to the file\'s whole history', () => {
+    assert.equal(core.historyUrl('me/b', 'main', 'work/bookmarks.html'), 'https://github.com/me/b/commits/main/work/bookmarks.html');
+    assert.equal(core.historyUrl('me/b', 'my/branch', 'work/bookmarks.html'), 'https://github.com/me/b/commits/my/branch/work/bookmarks.html');
+  });
+});
+
 describe('configuration', () => {
   it('accepts owner/name or a GitHub URL', () => {
     for (const repo of ['me/bookmarks', ' https://github.com/me/bookmarks.git ', 'https://github.com/me/bookmarks/']) {
@@ -124,12 +146,16 @@ describe('pageTitle', () => {
 
 describe('exportHelp', () => {
   it('gives the shortcut, the address and the menu of each browser', () => {
-    assert.deepEqual(plain(core.exportHelp('chrome', false)),
-      { keys: ['Ctrl', 'Shift', 'O'], manager: 'bookmarks manager', address: 'chrome://bookmarks', menu: '⋮ menu, Export bookmarks' });
+    assert.deepEqual(plain(core.exportHelp('chrome', false)), {
+      keys: ['Ctrl', 'Shift', 'O'], manager: 'bookmarks manager', address: 'chrome://bookmarks',
+      menu: '⋮ menu, Export bookmarks', importMenu: '⋮ menu, Import bookmarks',
+    });
     assert.deepEqual(plain(core.exportHelp('chrome', true)).keys, ['⌘', 'Option', 'B']);
     assert.equal(core.exportHelp('brave', false).address, 'brave://bookmarks');
-    assert.deepEqual(plain(core.exportHelp('edge', false)),
-      { keys: ['Ctrl', 'Shift', 'O'], manager: 'favorites', address: 'edge://favorites', menu: '⋯ menu, Export favorites' });
+    assert.deepEqual(plain(core.exportHelp('edge', false)), {
+      keys: ['Ctrl', 'Shift', 'O'], manager: 'favorites', address: 'edge://favorites',
+      menu: '⋯ menu, Export favorites', importMenu: '⋯ menu, Import favorites',
+    });
   });
 });
 
@@ -181,6 +207,34 @@ describe('GitHub calls', () => {
   it('explains an empty repository and a missing branch', async () => {
     await assert.rejects(fakeGitHub([404, { message: 'This repository is empty.' }]).github.readFile('me/b', 'p/bookmarks.html', 'main'), /Add a README/);
     await assert.rejects(fakeGitHub([404, { message: 'No commit found for the ref nope' }]).github.readFile('me/b', 'p/bookmarks.html', 'nope'), /branch "nope"/);
+  });
+
+  it('lists the backups of a file, newest first', async () => {
+    const commit = (sha, message, date) => ({ sha, html_url: `https://github.com/me/b/commit/${sha}`, commit: { message, committer: { date } } });
+    const { github, requests } = fakeGitHub([200, [
+      commit('b2', 'work · 2 bookmarks · 2026-12-17 09:00', '2026-12-17T08:00:00Z'),
+      commit('a1', 'work · 1 bookmark · 2026-12-16 09:00', '2026-12-16T08:00:00Z'),
+    ]]);
+    const versions = plain(await github.listVersions('me/b', 'work/bookmarks.html', 'my/branch', 20));
+    assert.equal(requests[0].url, 'https://api.github.com/repos/me/b/commits?path=work%2Fbookmarks.html&sha=my%2Fbranch&per_page=20');
+    assert.deepEqual(versions.map(v => v.sha), ['b2', 'a1']);
+    assert.deepEqual(versions[0], {
+      sha: 'b2', url: 'https://github.com/me/b/commit/b2', message: 'work · 2 bookmarks · 2026-12-17 09:00', date: '2026-12-17T08:00:00Z',
+    });
+  });
+
+  it('reads a past backup at its commit', async () => {
+    const { github, requests } = fakeGitHub([200, { type: 'file', sha: 'f', encoding: 'base64', content: base64('old') }]);
+    assert.equal((await github.readFile('me/b', 'work/bookmarks.html', 'a1')).text, 'old');
+    assert.equal(requests[0].url, 'https://api.github.com/repos/me/b/contents/work/bookmarks.html?ref=a1');
+  });
+
+  it('explains why there is no list of backups', async () => {
+    const list = (...answer) => fakeGitHub(answer).github.listVersions('me/b', 'p/bookmarks.html', 'nope');
+    await assert.rejects(list(409, { message: 'Git Repository is empty.' }), /repository is empty/);
+    await assert.rejects(list(404, { message: 'No commit found for SHA: nope' }), /branch "nope"/);
+    await assert.rejects(list(404, { message: 'Not Found' }), /Repository not found/);
+    await assert.rejects(list(401, { message: 'Bad credentials' }), /invalid or has expired/);
   });
 
   it('writes the file with its previous version, which creates a commit', async () => {

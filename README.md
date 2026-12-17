@@ -20,7 +20,7 @@ Ouromark is a self-contained HTML page that lives inside a bookmark (a `data:` U
 2. You click the Ouromark bookmark, paste a GitHub token and drop the export.
 3. Ouromark removes dates and icons, shows a preview, and commits the file to `<profile>/bookmarks.html` in your repository.
 
-To restore, you download any past version from GitHub and import it into Chrome.
+To restore, the same bookmark lists your recent backups and downloads the one you pick. You then import that file into Chrome.
 
 ## Trust
 

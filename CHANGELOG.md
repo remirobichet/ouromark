@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, any version may change the format or the behavior.
 
+## 0.4.0 (2026-12-17)
+
+- Restore from the bookmark: **Restore a previous backup**, under the steps, lists the 20 most recent backups of the profile and downloads the chosen one, ready for **Import bookmarks**. Older backups are one link away, in the history on GitHub. The security policy is unchanged: the page still connects to `api.github.com` only. See `docs/restore.md`.
+
 ## 0.3.0 (2026-12-17)
 
 - The token field has the focus when the page opens, and <kbd>Enter</kbd> in it reads GitHub at once.

@@ -102,6 +102,22 @@ label { display: block; margin: .9rem 0 .3rem; font-size: .875rem; color: var(--
 .facts dt { color: var(--lichen); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 
+/* A secondary task, folded under the steps, such as restoring. */
+.aside { margin: 2rem 0 0; padding-left: var(--gutter); }
+.aside summary { width: fit-content; color: var(--lichen); font: 400 1.1rem/1.3 var(--serif); cursor: pointer; }
+.aside summary:hover, .aside[open] summary { color: var(--ink); }
+.aside .status { margin-top: 1rem; padding-left: 0; }
+
+/* Versions, newest first, each with its own action. */
+.versions {
+  max-height: 24rem; overflow-y: auto; list-style: none; margin: .9rem 0 0; padding: 0;
+  border: 1px solid var(--rule); border-radius: .5rem; background: var(--sheet); font-variant-numeric: tabular-nums;
+}
+.versions li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .55rem 1rem; }
+.versions li + li { border-top: 1px solid var(--rule); }
+.versions .note { margin: 0; overflow-wrap: anywhere; }
+.versions .button { flex: none; margin: 0; padding: .35rem .8rem; font-size: .875rem; }
+
 .note { margin: .5rem 0 0; font-size: .875rem; color: var(--lichen); }
 .status { min-height: 1.55em; margin: 2rem 0 0; padding-left: var(--gutter); font-weight: 600; }
 .ok { color: var(--verdigris); }
