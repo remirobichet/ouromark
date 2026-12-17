@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test favori data:</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--muted:#5d6675;--line:#e2e5ea;--ok:#127a3a;--ko:#b42318;--warn:#9a6700;--accent:#2f5bd3}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--card:#1d2128;--fg:#e8eaee;--muted:#9aa3b2;--line:#2d333c;--ok:#4ac27a;--ko:#ff7b72;--warn:#e3b341;--accent:#7aa2ff}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:720px;margin:32px auto;padding:0 16px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;border:1px solid currentColor}
+.ok{color:var(--ok)}.ko{color:var(--ko)}.wait{color:var(--muted)}.warn{color:var(--warn)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:10px 0 0}
+dt{color:var(--muted)}
+dd{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=password]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit}
+button{margin-top:12px;padding:8px 14px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.note{font-size:13px;color:var(--muted);margin:4px 0 0}
+pre{margin:10px 0 0;padding:10px 12px;border-radius:6px;background:var(--bg);font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+</style>
+</head>
+<body>
+<main>
+  <h1>🧪 Test : page <code>data:</code> ouverte depuis un favori</h1>
+  <p class="sub">Prototype en lecture seule. Rien n'est écrit sur GitHub, rien n'est enregistré.</p>
+
+  <section>
+    <h2>1. Chargement de la page <span class="badge ok">OK</span></h2>
+    <p class="note">Si tu lis ceci, Chrome a ouvert la page <code>data:</code> depuis le favori.</p>
+    <dl id="env"></dl>
+  </section>
+
+  <section>
+    <h2>2. Appel à l'API GitHub sans token <span class="badge wait" id="b2">en cours…</span></h2>
+    <p class="note">Vérifie que GitHub accepte une requête simple venant d'une page <code>data:</code>.</p>
+    <pre id="r2">…</pre>
+  </section>
+
+  <section>
+    <h2>3. Appel avec ton token, lecture seule <span class="badge wait" id="b3">pas lancé</span></h2>
+    <p class="note">Vérifie l'authentification depuis la page (requête avec en-tête <code>Authorization</code>). Lit seulement les infos du dépôt.</p>
+    <label for="repo">Dépôt (propriétaire/nom)</label>
+    <input type="text" id="repo" placeholder="moncompte/mes-favoris" autocomplete="off" spellcheck="false">
+    <label for="token">Token GitHub</label>
+    <input type="password" id="token" placeholder="github_pat_…" autocomplete="off">
+    <button id="go3" type="button">Tester la connexion</button>
+    <p class="note">Le token reste dans ce champ, en mémoire de l'onglet, et disparaît à la fermeture.</p>
+    <pre id="r3" hidden></pre>
+  </section>
+
+  <section>
+    <h2>4. Lecture d'un export de favoris <span class="badge wait" id="b4">pas lancé</span></h2>
+    <p class="note">Exporte depuis <code>chrome://bookmarks</code> → ⋮ → Exporter les favoris, puis choisis le fichier.</p>
+    <label for="file">Fichier exporté (.html)</label>
+    <input type="file" id="file" accept=".html,.htm,text/html">
+    <pre id="r4" hidden></pre>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const badge = (id, cls, text) => { const el = $(id); el.className = 'badge ' + cls; el.textContent = text; };
+const row = (dl, k, v) => {
+  const dt = document.createElement('dt'); dt.textContent = k;
+  const dd = document.createElement('dd'); dd.textContent = v;
+  dl.append(dt, dd);
+};
+
+// 1. Environnement de la page
+(() => {
+  const env = $('env');
+  row(env, 'Protocole', location.protocol);
+  row(env, 'Origine', String(self.origin));
+  row(env, 'Contexte sécurisé', isSecureContext ? 'oui' : 'non');
+  let ls;
+  try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); ls = 'disponible'; }
+  catch (e) { ls = 'indisponible (' + e.name + ')'; }
+  row(env, 'localStorage', ls);
+  row(env, 'Navigateur', (navigator.userAgent.match(/Chrome\/[\d.]+/) || [navigator.userAgent])[0]);
+})();
+
+// 2. Requête simple, sans token
+(async () => {
+  try {
+    const r = await fetch('https://api.github.com/zen', { headers: { Accept: 'application/vnd.github+json' } });
+    const t = await r.text();
+    if (r.ok) { badge('b2', 'ok', 'OK'); $('r2').textContent = 'HTTP ' + r.status + ' · « ' + t.trim() + ' »'; }
+    else { badge('b2', 'warn', 'HTTP ' + r.status); $('r2').textContent = t.slice(0, 400) + (r.status === 403 ? '\n→ probablement la limite de requêtes anonymes, réessaie plus tard.' : ''); }
+  } catch (e) {
+    badge('b2', 'ko', 'Bloqué');
+    $('r2').textContent = e.name + ' : ' + e.message + '\nOuvre la console (F12) pour voir la cause exacte (CORS, réseau, proxy…).';
+  }
+})();
+
+// 3. Requête authentifiée (déclenche une requête préalable CORS)
+$('go3').addEventListener('click', async () => {
+  const repo = $('repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/+$/, '');
+  const token = $('token').value.trim();
+  const out = $('r3'); out.hidden = false;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) {
+    badge('b3', 'warn', 'incomplet');
+    out.textContent = 'Renseigne le dépôt au format propriétaire/nom et le token.';
+    return;
+  }
+  badge('b3', 'wait', 'en cours…'); out.textContent = '…';
+  try {
+    const r = await fetch('https://api.github.com/repos/' + repo, {
+      headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' }
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      badge('b3', 'ko', 'HTTP ' + r.status);
+      const hint = { 401: '→ token invalide ou expiré.', 403: '→ token sans les droits nécessaires.', 404: '→ dépôt introuvable, ou token sans accès à ce dépôt.' }[r.status] || '';
+      out.textContent = (j.message || 'Erreur') + (hint ? '\n' + hint : '');
+      return;
+    }
+    badge('b3', j.private ? 'ok' : 'warn', j.private ? 'OK' : 'dépôt public');
+    out.textContent = [
+      'Dépôt : ' + j.full_name,
+      'Privé : ' + (j.private ? 'oui' : 'NON ⚠️ tes favoris seraient visibles par tous'),
+      'Branche par défaut : ' + j.default_branch,
+      '',
+      'L\'authentification fonctionne depuis une page data:.',
+      'Le droit d\'écriture du token sera vérifié au premier vrai push.'
+    ].join('\n');
+  } catch (e) {
+    badge('b3', 'ko', 'Bloqué');
+    out.textContent = e.name + ' : ' + e.message + '\nOuvre la console (F12) pour voir la cause exacte.';
+  }
+});
+
+// 4. Lecture locale d'un export Chrome (format Netscape)
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const out = $('r4'); out.hidden = false;
+  try {
+    const text = await f.text();
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    const links = [...doc.querySelectorAll('a[href]')];
+    const folders = doc.querySelectorAll('h3').length;
+    const isExport = /NETSCAPE-Bookmark-file-1/i.test(text.slice(0, 300));
+    if (!links.length) { badge('b4', 'warn', 'vide ?'); out.textContent = 'Aucun favori trouvé dans ce fichier.'; return; }
+    badge('b4', isExport ? 'ok' : 'warn', isExport ? 'OK' : 'format inattendu');
+    const cut = (s, n) => s.length > n ? s.slice(0, n) + '…' : s;
+    out.textContent = [
+      'Fichier : ' + f.name + ' (' + (f.size / 1024).toFixed(1) + ' Ko)',
+      'Format export Chrome : ' + (isExport ? 'oui' : 'non'),
+      'Favoris : ' + links.length,
+      'Dossiers : ' + folders,
+      '',
+      'Premiers favoris :',
+      ...links.slice(0, 5).map(a => '· ' + cut(a.textContent.trim() || '(sans titre)', 50) + ' — ' + cut(a.getAttribute('href'), 70))
+    ].join('\n');
+  } catch (err) {
+    badge('b4', 'ko', 'Erreur');
+    out.textContent = err.name + ' : ' + err.message;
+  }
+});
+</script>
+</body>
+</html>

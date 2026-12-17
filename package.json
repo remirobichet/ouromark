@@ -1,0 +1,20 @@
+{
+  "name": "ouromark",
+  "version": "0.0.0",
+  "description": "A bookmark that backs up your Chrome bookmarks to a private GitHub repository, with full history.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Rémi Robichet",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/remirobichet/ouromark.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test"
+  }
+}

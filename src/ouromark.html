@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Only api.github.com can be reached. The build puts the SHA-256 of the inline
+  script below into script-src, so no other script can run in this page.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; style-src 'unsafe-inline'; script-src '__SCRIPT_HASH__'; base-uri 'none'; form-action 'none'">
+<meta name="ouromark" content="__VERSION__">
+<title>Ouromark</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:32px auto;padding:0 16px}
+.muted{opacity:.7}
+</style>
+</head>
+<body>
+<main>
+  <h1>Ouromark</h1>
+  <p class="muted">Version <span id="version"></span>. Nothing to see yet: the backup screen comes in iteration 1.</p>
+</main>
+<script>
+document.getElementById('version').textContent = document.querySelector('meta[name="ouromark"]').content;
+</script>
+</body>
+</html>

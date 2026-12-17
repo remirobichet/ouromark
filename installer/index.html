@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Ouromark</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:40px auto;padding:0 16px}
+.muted{opacity:.7}
+</style>
+</head>
+<body>
+<main>
+  <h1>Install Ouromark</h1>
+  <p class="muted">The installer comes in iteration 1. For now this page only checks that the tool is embedded.</p>
+  <p id="status"></p>
+</main>
+<!-- The build replaces the placeholder below with the built tool page, as a JSON string. -->
+<script type="application/json" id="ouromark-page">__OUROMARK_PAGE__</script>
+<script>
+const page = JSON.parse(document.getElementById('ouromark-page').textContent);
+const version = (page.match(/<meta name="ouromark" content="([^"]*)">/) || [])[1];
+document.getElementById('status').textContent =
+  'Embedded tool: version ' + version + ', ' + (new Blob([page]).size / 1024).toFixed(1) + ' KB.';
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# LF everywhere: the build hashes the page's script, so line endings must not depend on the OS.
+* text=auto eol=lf

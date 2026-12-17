@@ -1,0 +1,15 @@
+# Build output
+dist/
+
+# Node (the project has no dependencies, but just in case)
+node_modules/
+npm-debug.log*
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Real bookmark exports must never be committed here (test fixtures go in test/fixtures/)
+bookmarks*.html
