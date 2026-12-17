@@ -6,7 +6,11 @@ Never lose your Chrome bookmarks again, and keep their whole history. No extensi
 
 Ouromark is a self-contained HTML page that lives inside a bookmark (a `data:` URL). Click it, drop your bookmarks export, and it commits a cleaned-up copy to your own private GitHub repository. The Git history becomes the history of your bookmarks.
 
-> **Status: early development.** Nothing is usable yet. The scope of the first version is described in [`docs/scoping.md`](docs/scoping.md).
+> **Status: early development.** The backup works but is not released yet. The scope of the first version is described in [`docs/scoping.md`](docs/scoping.md).
+
+- [Install Ouromark and back up](docs/install.md)
+- [Restore bookmarks](docs/restore.md)
+- [Changelog](CHANGELOG.md) · [Release process](docs/release.md)
 
 ## How it works
 
@@ -33,6 +37,7 @@ Chromium-based desktop browsers: Chrome, Edge, Brave. Bookmark export does not e
 src/ouromark.html      The tool: the page stored in the bookmark
 installer/index.html   The installer, published on GitHub Pages
 scripts/build.js       Builds dist/ from the two files above
+scripts/make-large-export.js  Writes a large fake export, for manual tests
 test/                  Tests (node:test)
 docs/                  Scoping and documentation
 poc/                   Proof-of-concept pages, kept for reference
@@ -46,6 +51,8 @@ Requires Node.js 24 or later. There are no npm dependencies, so there is nothing
 npm run build   # writes dist/index.html, the installer with the tool embedded
 npm test        # runs the tests
 ```
+
+Open `dist/index.html` in the browser to try the installer. The checks that need a real browser and a real repository are listed in [`docs/manual-tests.md`](docs/manual-tests.md).
 
 ## License
 

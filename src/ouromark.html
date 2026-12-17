@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--
+  Ouromark, https://github.com/remirobichet/ouromark (MIT license)
+
   Only api.github.com can be reached. The build puts the SHA-256 of the inline
   script below into script-src, so no other script can run in this page.
 -->
@@ -11,19 +13,437 @@
 <meta name="ouromark" content="__VERSION__">
 <title>Ouromark</title>
 <style>
-:root{color-scheme:light dark}
-body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:32px auto;padding:0 16px}
-.muted{opacity:.7}
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--muted:#5d6675;--line:#e2e5ea;--ok:#127a3a;--ko:#b42318;--warn:#9a6700;--accent:#2f5bd3}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--card:#1d2128;--fg:#e8eaee;--muted:#9aa3b2;--line:#2d333c;--ok:#4ac27a;--ko:#ff7b72;--warn:#e3b341;--accent:#7aa2ff}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:680px;margin:32px auto;padding:0 16px}
+header{margin-bottom:18px}
+h1{font-size:22px;margin:0}
+h2{font-size:16px;margin:0 0 8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+a{color:var(--accent)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=password]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit}
+.muted{color:var(--muted);margin:2px 0 0}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.note.first{margin:0 0 10px}
+.drop{margin:0;padding:22px;border:2px dashed var(--line);border-radius:8px;text-align:center;font-size:15px;cursor:pointer}
+.drop.over{border-color:var(--accent);color:var(--fg)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+dt{color:var(--muted)}
+dd{margin:0;word-break:break-word}
+button{margin-top:14px;padding:9px 18px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+#status{min-height:1.5em;font-weight:600;margin:0 0 8px}
+.ok{color:var(--ok)}.ko{color:var(--ko)}.warn{color:var(--warn)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
 </style>
 </head>
 <body>
 <main>
-  <h1>Ouromark</h1>
-  <p class="muted">Version <span id="version"></span>. Nothing to see yet: the backup screen comes in iteration 1.</p>
+  <header>
+    <h1>💾 Ouromark</h1>
+    <p class="muted" id="target"></p>
+  </header>
+
+  <section id="setup" hidden>
+    <h2>Destination</h2>
+    <p class="note first">This page has no configuration. Install it with the installer to skip this step.</p>
+    <label for="repo">Repository (owner/name)</label>
+    <input type="text" id="repo" placeholder="owner/my-bookmarks" autocomplete="off" spellcheck="false">
+    <label for="profile">Profile</label>
+    <input type="text" id="profile" value="personal" autocomplete="off" spellcheck="false">
+    <label for="branch">Branch (leave empty for the default branch)</label>
+    <input type="text" id="branch" autocomplete="off" spellcheck="false">
+  </section>
+
+  <section>
+    <h2>1. GitHub token</h2>
+    <input type="password" id="token" placeholder="github_pat_…" autocomplete="off" spellcheck="false" aria-label="GitHub token">
+    <p class="note">A fine-grained token with <b>Contents: Read and write</b> on this repository. It stays in this tab's memory and is forgotten when you close it.</p>
+  </section>
+
+  <section>
+    <h2>2. Bookmarks export</h2>
+    <p class="note first">In <code>chrome://bookmarks</code>: ⋮ → Export bookmarks.</p>
+    <label class="drop" id="drop"><span id="drop-text">Drop the exported file here, or click to choose it.</span>
+      <input type="file" id="file" accept=".html,.htm,text/html" hidden>
+    </label>
+  </section>
+
+  <section id="preview" hidden>
+    <h2>3. Check and push</h2>
+    <dl id="summary"></dl>
+    <button type="button" id="push" disabled>Push</button>
+  </section>
+
+  <p id="status" role="status"></p>
+  <p class="note" id="policy"></p>
 </main>
+<!-- The installer replaces the placeholder below with this bookmark's configuration. -->
+<script type="application/json" id="ouromark-config">__OUROMARK_CONFIG__</script>
 <script>
-document.getElementById('version').textContent = document.querySelector('meta[name="ouromark"]').content;
+'use strict';
+
+// Pure logic, with no access to the page: the tests run this part in Node.
+const core = (() => {
+  const API = 'https://api.github.com';
+  const MARKER = '<meta name="ouromark"';
+  const INDENT = '    ';
+  const HEADER = [
+    '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+    '<!-- Backed up by Ouromark. To restore it: chrome://bookmarks, then Import bookmarks. -->',
+    '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+    '<TITLE>Bookmarks</TITLE>',
+    '<H1>Bookmarks</H1>',
+  ];
+  // Everything else (dates, icons…) is dropped.
+  const KEPT_ATTRIBUTES = { A: ['HREF'], H3: ['PERSONAL_TOOLBAR_FOLDER'] };
+  // A bookmark, a folder title, or the start or end of a folder's content.
+  const TOKEN = /<DT>\s*<(A|H3)\b([^>]*)>([\s\S]*?)<\/\1\s*>|<(\/?)DL\b[^>]*>/gi;
+  const ATTRIBUTE = /([A-Z_][\w-]*)\s*=\s*"([^"]*)"/gi;
+
+  /**
+   * Cleans a bookmarks export (Netscape format, as Chrome writes it): no dates, no icons,
+   * no Ouromark bookmark, one line per item with a fixed indentation, original order.
+   * Titles and URLs are kept exactly as escaped in the export.
+   */
+  function cleanExport(text) {
+    if (!/^\s*<!DOCTYPE NETSCAPE-Bookmark-file-1>/i.test(text)) {
+      throw new Error('This file is not a bookmarks export. In chrome://bookmarks, use ⋮ → Export bookmarks.');
+    }
+    const lines = [...HEADER];
+    let depth = 0, bookmarks = 0, folders = 0, removed = 0;
+    for (const [, tag, rawAttributes, rawTitle, closing] of text.matchAll(TOKEN)) {
+      if (!tag) {
+        if (closing) {
+          if (--depth < 0) break;
+          lines.push(INDENT.repeat(depth) + '</DL><p>');
+        } else {
+          lines.push(INDENT.repeat(depth) + '<DL><p>');
+          depth++;
+        }
+        continue;
+      }
+      const name = tag.toUpperCase();
+      const attributes = {};
+      for (const [, key, value] of rawAttributes.matchAll(ATTRIBUTE)) attributes[key.toUpperCase()] = value;
+      if (name === 'A' && isOuromarkUrl(attributes.HREF || '')) {
+        removed++;
+        continue;
+      }
+      const kept = KEPT_ATTRIBUTES[name].filter(key => key in attributes).map(key => ` ${key}="${attributes[key]}"`).join('');
+      const title = rawTitle.replace(/\s*[\r\n]+\s*/g, ' ');
+      lines.push(`${INDENT.repeat(depth)}<DT><${name}${kept}>${title}</${name}>`);
+      if (name === 'A') bookmarks++;
+      else folders++;
+    }
+    if (depth !== 0) throw new Error('This export looks truncated: its folders do not all close. Export the bookmarks again.');
+    if (bookmarks + folders + removed === 0) throw new Error('No bookmarks found in this file.');
+    return { html: lines.join('\n') + '\n', bookmarks, folders, removed };
+  }
+
+  /** True for the URL of an Ouromark bookmark (of any profile): a data: page carrying the marker. */
+  function isOuromarkUrl(href) {
+    const match = /^data:text\/html([^,]*),([\s\S]*)$/i.exec(href.trim());
+    if (!match) return false;
+    try {
+      const body = /;base64$/i.test(match[1]) ? base64ToUtf8(match[2].split('#')[0]) : decodeURIComponent(match[2]);
+      return body.includes(MARKER);
+    } catch {
+      return false;
+    }
+  }
+
+  function utf8ToBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(binary);
+  }
+
+  function base64ToUtf8(base64) {
+    return new TextDecoder().decode(Uint8Array.from(atob(base64), c => c.charCodeAt(0)));
+  }
+
+  const plural = (count, word) => `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`;
+
+  /** "personal · 1,234 bookmarks · 2026-12-16 17:50", in local time. */
+  function commitMessage(profile, bookmarks, date) {
+    const pad = n => String(n).padStart(2, '0');
+    const when = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    return `${profile} · ${plural(bookmarks, 'bookmark')} · ${when}`;
+  }
+
+  /** Validates a destination. Accepts a full GitHub URL for the repository. */
+  function normalizeConfig(input) {
+    const repo = String(input.repo ?? '').trim()
+      .replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('The repository must look like owner/name.');
+    const profile = String(input.profile ?? '').trim();
+    if (!/^\w[\w.-]*$/.test(profile)) throw new Error('The profile can only contain letters, digits, ".", "-" and "_".');
+    const branch = String(input.branch ?? '').trim();
+    return { repo, profile, branch };
+  }
+
+  /** The configuration written by the installer, or null if there is none. */
+  function readConfig(text) {
+    try {
+      return normalizeConfig(JSON.parse(text));
+    } catch {
+      return null;
+    }
+  }
+
+  function explain(status, message = '') {
+    if (status === 401) return 'GitHub refused the token: it is invalid or has expired.';
+    if ((status === 403 || status === 429) && /rate limit/i.test(message)) return 'GitHub rate limit reached. Try again in a few minutes.';
+    if (status === 403) return 'The token is not allowed to do this. It needs Contents: Read and write on this repository.';
+    if (status === 404) return 'Repository not found, or the token has no access to it.';
+    if (status === 409) return 'The backup changed on GitHub since this page read it. Choose the file again to retry.';
+    return `GitHub answered ${status}${message ? `: ${message}` : ''}.`;
+  }
+
+  /** The few GitHub calls Ouromark needs, authenticated with the token. */
+  function connect(token, fetchImpl = fetch) {
+    async function call(method, path, { body, raw = false } = {}) {
+      try {
+        return await fetchImpl(API + path, {
+          method,
+          cache: 'no-store',
+          headers: {
+            Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'X-GitHub-Api-Version': '2022-11-28',
+            ...(body && { 'Content-Type': 'application/json' }),
+          },
+          body: body && JSON.stringify(body),
+        });
+      } catch {
+        throw new Error('Could not reach GitHub. Check your connection, then try again.');
+      }
+    }
+
+    async function failure(response) {
+      const data = await response.json().catch(() => ({}));
+      return new Error(explain(response.status, data.message));
+    }
+
+    const contentsPath = (repo, path) => `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+
+    return {
+      async repository(repo) {
+        const response = await call('GET', `/repos/${repo}`);
+        if (!response.ok) throw await failure(response);
+        const data = await response.json();
+        return { isPrivate: data.private, defaultBranch: data.default_branch, url: data.html_url };
+      },
+
+      /** The file and its version (sha), or null if it does not exist yet. */
+      async readFile(repo, path, branch) {
+        const url = `${contentsPath(repo, path)}?ref=${encodeURIComponent(branch)}`;
+        const response = await call('GET', url);
+        if (response.status === 404) {
+          const { message = '' } = await response.json().catch(() => ({}));
+          if (/empty/i.test(message)) throw new Error('The repository is empty. Add a README to it on GitHub, then try again.');
+          if (/ref|commit|branch/i.test(message)) throw new Error(`The branch "${branch}" does not exist in this repository.`);
+          return null;
+        }
+        if (!response.ok) throw await failure(response);
+        const data = await response.json();
+        if (Array.isArray(data) || data.type !== 'file') throw new Error(`${path} exists on GitHub but is not a file.`);
+        if (data.encoding === 'base64') return { sha: data.sha, text: base64ToUtf8(data.content) };
+        // Above 1 MB, GitHub leaves the content out: ask for the raw file instead.
+        const raw = await call('GET', url, { raw: true });
+        if (!raw.ok) throw await failure(raw);
+        return { sha: data.sha, text: await raw.text() };
+      },
+
+      /** Writes the file, which creates one commit. */
+      async writeFile(repo, path, branch, { text, sha, message }) {
+        const response = await call('PUT', contentsPath(repo, path), {
+          body: { message, content: utf8ToBase64(text), branch, ...(sha && { sha }) },
+        });
+        if (!response.ok) throw await failure(response);
+        const data = await response.json();
+        return { sha: data.content.sha, commitUrl: data.commit.html_url };
+      },
+    };
+  }
+
+  return { cleanExport, isOuromarkUrl, utf8ToBase64, base64ToUtf8, plural, commitMessage, normalizeConfig, readConfig, connect };
+})();
+
+// The page itself.
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const config = core.readConfig($('ouromark-config').textContent);
+  const version = document.querySelector('meta[name="ouromark"]').content;
+  let cleaned = null;   // the dropped export, cleaned
+  let fileName = '';
+  let plan = null;      // what Push will write, once GitHub has been read
+  let run = 0;          // to ignore answers to outdated reads
+
+  if (config) {
+    $('target').textContent = `Profile ${config.profile} → ${config.repo}${config.branch ? ` (${config.branch})` : ''} · v${version}`;
+  } else {
+    $('setup').hidden = false;
+    $('target').textContent = `v${version}`;
+  }
+
+  // Without the security policy, building a function from a string would work.
+  try {
+    new Function('');
+    $('policy').textContent = '⚠ This browser does not enforce the security policy of this page.';
+    $('policy').className = 'note warn';
+  } catch {
+    $('policy').textContent = 'Security policy active: this page can only connect to api.github.com.';
+  }
+
+  function status(kind, text, link) {
+    const element = $('status');
+    element.className = kind;
+    element.replaceChildren(text);
+    if (link) {
+      const a = Object.assign(document.createElement('a'), { href: link.href, textContent: link.text, target: '_blank', rel: 'noopener' });
+      element.append(' ', a);
+    }
+  }
+
+  function showSummary(rows) {
+    $('summary').replaceChildren(...rows.flatMap(([key, value, kind]) => [
+      Object.assign(document.createElement('dt'), { textContent: key }),
+      Object.assign(document.createElement('dd'), { textContent: value, className: kind || '' }),
+    ]));
+    $('preview').hidden = false;
+  }
+
+  function reset() {
+    plan = null;
+    $('push').disabled = true;
+  }
+
+  function destination() {
+    return config || core.normalizeConfig({ repo: $('repo').value, profile: $('profile').value, branch: $('branch').value });
+  }
+
+  // Reads the last backup and shows what Push would do.
+  async function prepare() {
+    reset();
+    if (!cleaned) return;
+    const token = $('token').value.trim();
+    if (!token) {
+      $('preview').hidden = true;
+      status('', 'Paste your GitHub token to continue.');
+      return;
+    }
+    let target;
+    try {
+      target = destination();
+    } catch (error) {
+      status('ko', error.message);
+      return;
+    }
+    const id = ++run;
+    status('', 'Reading the last backup on GitHub…');
+    try {
+      const github = core.connect(token);
+      const repository = await github.repository(target.repo);
+      const branch = target.branch || repository.defaultBranch;
+      const path = `${target.profile}/bookmarks.html`;
+      const previous = await github.readFile(target.repo, path, branch);
+      if (id !== run) return;
+
+      let last = 'none, this is the first backup';
+      if (previous) {
+        try {
+          const before = core.cleanExport(previous.text);
+          last = `${core.plural(before.bookmarks, 'bookmark')} in ${core.plural(before.folders, 'folder')}`;
+        } catch {
+          last = 'present, but not in a format Ouromark can read';
+        }
+      }
+      showSummary([
+        ['File', fileName],
+        ['Bookmarks', `${core.plural(cleaned.bookmarks, 'bookmark')} in ${core.plural(cleaned.folders, 'folder')}`],
+        ...(cleaned.removed ? [['Left out', `${core.plural(cleaned.removed, 'Ouromark bookmark')}`]] : []),
+        ['Last backup', last],
+        ['Destination', `${target.repo} › ${branch} › ${path}`],
+        ...(repository.isPrivate ? [] : [['Warning', 'This repository is public: anyone can read these bookmarks.', 'warn']]),
+      ]);
+      if (previous && previous.text === cleaned.html) {
+        status('ok', 'Identical to the last backup: nothing to push.');
+        return;
+      }
+      plan = { github, target, branch, path, sha: previous?.sha, cleaned };
+      $('push').disabled = false;
+      status('', 'Ready. Check the summary, then push.');
+    } catch (error) {
+      if (id !== run) return;
+      $('preview').hidden = true;
+      status('ko', error.message);
+    }
+  }
+
+  $('push').addEventListener('click', async () => {
+    const current = plan;
+    if (!current) return;
+    reset();
+    status('', 'Pushing…');
+    try {
+      const message = core.commitMessage(current.target.profile, current.cleaned.bookmarks, new Date());
+      const result = await current.github.writeFile(current.target.repo, current.path, current.branch, {
+        text: current.cleaned.html, sha: current.sha, message,
+      });
+      status('ok', `Backed up: ${message}.`, { href: result.commitUrl, text: 'See the commit on GitHub' });
+    } catch (error) {
+      status('ko', error.message);
+    }
+  });
+
+  async function useFile(file) {
+    if (!file) return;
+    reset();
+    $('preview').hidden = true;
+    cleaned = null;
+    fileName = file.name;
+    $('drop-text').textContent = file.name;
+    try {
+      cleaned = core.cleanExport(await file.text());
+    } catch (error) {
+      status('ko', error.message);
+      return;
+    }
+    prepare();
+  }
+
+  $('file').addEventListener('change', event => {
+    useFile(event.target.files[0]);
+    event.target.value = ''; // so that choosing the same file again still triggers a change
+  });
+
+  // A file dropped anywhere is used, instead of Chrome opening it in place of this page.
+  addEventListener('dragover', event => event.preventDefault());
+  addEventListener('drop', event => {
+    event.preventDefault();
+    $('drop').classList.remove('over');
+    useFile(event.dataTransfer.files[0]);
+  });
+  $('drop').addEventListener('dragenter', () => $('drop').classList.add('over'));
+  $('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+
+  let typing;
+  for (const id of ['token', 'repo', 'profile', 'branch']) {
+    $(id).addEventListener('input', () => {
+      reset();
+      clearTimeout(typing);
+      typing = setTimeout(prepare, 500);
+    });
+  }
+
+  status('', config ? 'Paste your GitHub token, then drop your export.' : 'Fill in the destination, paste your GitHub token, then drop your export.');
+}
 </script>
 </body>
 </html>

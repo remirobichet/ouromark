@@ -1,0 +1,53 @@
+# Publishes the installer on GitHub Pages, only for a version tag (v1.2.3).
+# What is online is therefore always a released version, never work in progress.
+
+name: Pages
+
+on:
+  push:
+    tags: ['v*']
+  # To redeploy by hand: Actions > Pages > Run workflow, choosing a tag (not a branch).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check that the tag matches the version in package.json
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_TYPE" != tag ] || [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Deploy from the tag $expected, not from $GITHUB_REF_TYPE $GITHUB_REF_NAME."
+            exit 1
+          fi
+      - run: npm test
+      - run: npm run build
+      - name: Keep only the installer
+        run: mkdir site && cp dist/index.html site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

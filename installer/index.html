@@ -3,27 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The build puts the SHA-256 of the inline script below into script-src. Nothing is ever sent over the network. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src '__SCRIPT_HASH__'; base-uri 'none'; form-action 'none'">
 <title>Install Ouromark</title>
 <style>
-:root{color-scheme:light dark}
-body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--muted:#5d6675;--line:#e2e5ea;--accent:#2f5bd3;--warn:#9a6700;--ko:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#15181d;--card:#1d2128;--fg:#e8eaee;--muted:#9aa3b2;--line:#2d333c;--accent:#7aa2ff;--warn:#e3b341;--ko:#ff7b72}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
 main{max-width:680px;margin:40px auto;padding:0 16px}
-.muted{opacity:.7}
+h1{font-size:24px;margin:0}
+h2{font-size:16px;margin:0 0 8px}
+.lead{color:var(--muted);margin:4px 0 22px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin-bottom:14px}
+a{color:var(--accent)}
+ol{margin:0;padding-left:22px}
+li{margin:6px 0}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit}
+kbd{font:12px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--bg)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.error{color:var(--ko);font-size:13px;min-height:1.4em;margin:8px 0 0}
+.bookmark{display:inline-block;margin:6px 0 2px;padding:9px 18px;border-radius:99px;background:var(--accent);color:#fff;font-weight:600;text-decoration:none;cursor:grab}
+.hint{display:none;color:var(--warn);font-size:13px;margin:6px 0 0}
+button{margin-top:10px;padding:7px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:inherit;font:inherit;cursor:pointer}
 </style>
 </head>
 <body>
 <main>
-  <h1>Install Ouromark</h1>
-  <p class="muted">The installer comes in iteration 1. For now this page only checks that the tool is embedded.</p>
-  <p id="status"></p>
+  <h1>💾 Install Ouromark</h1>
+  <p class="lead">A bookmark that backs up your bookmarks to your own private GitHub repository. Version <span id="version"></span>.</p>
+
+  <section>
+    <h2>1. Prepare GitHub (once)</h2>
+    <ol>
+      <li><a href="https://github.com/new" target="_blank" rel="noopener">Create a repository</a>: <b>Private</b>, with <b>Add a README</b> ticked.</li>
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a>: under <i>Repository access</i>, pick only this repository; under <i>Permissions</i>, set <b>Contents</b> to <b>Read and write</b>; choose an expiration date.</li>
+      <li>Store the token in your password manager. You will paste it at each backup.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>2. Configure the bookmark</h2>
+    <label for="repo">Repository (owner/name)</label>
+    <input type="text" id="repo" placeholder="owner/my-bookmarks" autocomplete="off" spellcheck="false">
+    <label for="profile">Profile: its backups go to the folder of the same name</label>
+    <input type="text" id="profile" value="personal" autocomplete="off" spellcheck="false">
+    <label for="branch">Branch (optional, the default branch otherwise)</label>
+    <input type="text" id="branch" autocomplete="off" spellcheck="false">
+    <label for="name">Bookmark name</label>
+    <input type="text" id="name" autocomplete="off">
+    <p class="error" id="error" role="alert"></p>
+  </section>
+
+  <section id="result" hidden>
+    <h2>3. Install it</h2>
+    <ol>
+      <li>Show the bookmarks bar if it is hidden: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> (<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> on Mac).</li>
+      <li><b>Drag</b> this button into the bookmarks bar:<br>
+        <a class="bookmark" id="bookmark" href="#"></a>
+        <p class="hint" id="hint">Drag it into the bookmarks bar instead: the browser blocks opening it from this page.</p>
+      </li>
+      <li>To back up, export your bookmarks from <code>chrome://bookmarks</code> (⋮ → Export bookmarks), then click the new bookmark.</li>
+    </ol>
+    <p class="note" id="size"></p>
+    <p class="note">If dragging does not work, copy the address, then in <code>chrome://bookmarks</code>: ⋮ → Add new bookmark, and paste it as the URL.</p>
+    <button type="button" id="copy">Copy the bookmark address</button> <span class="note" id="copied"></span>
+  </section>
 </main>
 <!-- The build replaces the placeholder below with the built tool page, as a JSON string. -->
 <script type="application/json" id="ouromark-page">__OUROMARK_PAGE__</script>
 <script>
-const page = JSON.parse(document.getElementById('ouromark-page').textContent);
+'use strict';
+
+const $ = id => document.getElementById(id);
+const page = JSON.parse($('ouromark-page').textContent);
 const version = (page.match(/<meta name="ouromark" content="([^"]*)">/) || [])[1];
-document.getElementById('status').textContent =
-  'Embedded tool: version ' + version + ', ' + (new Blob([page]).size / 1024).toFixed(1) + ' KB.';
+const CONFIG_PLACEHOLDER = '__OUROMARK_' + 'CONFIG__';
+let nameEdited = false;
+
+$('version').textContent = version;
+
+// Same rules as normalizeConfig in the tool page.
+function readForm() {
+  const repo = $('repo').value.trim()
+    .replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('The repository must look like owner/name.');
+  const profile = $('profile').value.trim();
+  if (!/^\w[\w.-]*$/.test(profile)) throw new Error('The profile can only contain letters, digits, ".", "-" and "_".');
+  return { repo, profile, branch: $('branch').value.trim() };
+}
+
+function toBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+function update() {
+  let config;
+  try {
+    config = readForm();
+  } catch (error) {
+    $('error').textContent = $('repo').value.trim() ? error.message : '';
+    $('result').hidden = true;
+    return;
+  }
+  $('error').textContent = '';
+  if (!nameEdited) $('name').value = `💾 Backup ${config.profile}`;
+
+  // "<" is escaped so that the configuration cannot close its <script> tag.
+  const json = JSON.stringify(config).replaceAll('<', '\\u003c');
+  const html = page.replace(CONFIG_PLACEHOLDER, () => json);
+  const link = $('bookmark');
+  link.href = 'data:text/html;charset=utf-8;base64,' + toBase64(html);
+  link.textContent = $('name').value.trim() || `💾 Backup ${config.profile}`;
+  $('size').textContent = `Ouromark ${version} for ${config.repo}, profile ${config.profile}: a ${(link.href.length / 1024).toFixed(1)} KB address.`;
+  $('copied').textContent = '';
+  $('result').hidden = false;
+}
+
+for (const id of ['repo', 'profile', 'branch']) $(id).addEventListener('input', update);
+$('name').addEventListener('input', () => {
+  nameEdited = $('name').value.trim() !== '';
+  update();
+});
+
+$('bookmark').addEventListener('click', event => {
+  event.preventDefault();
+  $('hint').style.display = 'block';
+});
+
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('bookmark').href);
+    $('copied').textContent = 'Copied.';
+  } catch {
+    $('copied').textContent = 'Copy failed: right-click the button above, then Copy link address.';
+  }
+});
+
+update();
 </script>
 </body>
 </html>
