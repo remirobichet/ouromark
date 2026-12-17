@@ -36,9 +36,9 @@ If dragging does not work, use **Copy the bookmark address**, then in `chrome://
 2. Click the Ouromark bookmark.
 3. Paste the token.
 4. Drop the exported file on the page.
-5. Check the summary, then click **Push**. The page links to the new commit.
+5. Check the summary, then click **Back up**. The page links to the new commit.
 
-If nothing changed since the last backup, the page says so and there is nothing to push.
+If nothing changed since the last backup, the page says it is already backed up, and there is nothing to do.
 
 ## Update
 

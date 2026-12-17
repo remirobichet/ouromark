@@ -1,3 +1,5 @@
+<img src="src/logo.svg" width="72" height="72" alt="">
+
 # Ouromark
 
 > *Ouroboros* + *bookmark*: a bookmark that backs up your bookmarks.
@@ -6,11 +8,11 @@ Never lose your Chrome bookmarks again, and keep their whole history. No extensi
 
 Ouromark is a self-contained HTML page that lives inside a bookmark (a `data:` URL). Click it, drop your bookmarks export, and it commits a cleaned-up copy to your own private GitHub repository. The Git history becomes the history of your bookmarks.
 
-> **Status: early development.** The backup works but is not released yet. The scope of the first version is described in [`docs/scoping.md`](docs/scoping.md).
+> **Status: early development.** The backup works and the [installer](https://remirobichet.github.io/ouromark/) is online, but until 1.0.0 the format and the behavior may still change. The scope of the first version is described in [`docs/scoping.md`](docs/scoping.md).
 
 - [Install Ouromark and back up](docs/install.md)
 - [Restore bookmarks](docs/restore.md)
-- [Changelog](CHANGELOG.md) · [Release process](docs/release.md)
+- [Changelog](CHANGELOG.md) · [Release process](docs/release.md) · [Design system](docs/design-system.md)
 
 ## How it works
 
@@ -35,8 +37,10 @@ Chromium-based desktop browsers: Chrome, Edge, Brave. Bookmark export does not e
 
 ```
 src/ouromark.html      The tool: the page stored in the bookmark
+src/theme.css          The design system, shared by both pages
+src/logo.svg           The logo, inserted inline in both pages
 installer/index.html   The installer, published on GitHub Pages
-scripts/build.js       Builds dist/ from the two files above
+scripts/build.js       Builds dist/ from the files above
 scripts/make-large-export.js  Writes a large fake export, for manual tests
 test/                  Tests (node:test)
 docs/                  Scoping and documentation

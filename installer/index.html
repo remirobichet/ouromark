@@ -4,73 +4,104 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- The build puts the SHA-256 of the inline script below into script-src. Nothing is ever sent over the network. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src '__SCRIPT_HASH__'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src '__SCRIPT_HASH__'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="__OUROMARK_FAVICON__">
 <title>Install Ouromark</title>
 <style>
-:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--muted:#5d6675;--line:#e2e5ea;--accent:#2f5bd3;--warn:#9a6700;--ko:#b42318}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--card:#1d2128;--fg:#e8eaee;--muted:#9aa3b2;--line:#2d333c;--accent:#7aa2ff;--warn:#e3b341;--ko:#ff7b72}}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
-main{max-width:680px;margin:40px auto;padding:0 16px}
-h1{font-size:24px;margin:0}
-h2{font-size:16px;margin:0 0 8px}
-.lead{color:var(--muted);margin:4px 0 22px}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin-bottom:14px}
-a{color:var(--accent)}
-ol{margin:0;padding-left:22px}
-li{margin:6px 0}
-label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
-input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit}
-kbd{font:12px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--bg)}
-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
-.note{font-size:13px;color:var(--muted);margin:8px 0 0}
-.error{color:var(--ko);font-size:13px;min-height:1.4em;margin:8px 0 0}
-.bookmark{display:inline-block;margin:6px 0 2px;padding:9px 18px;border-radius:99px;background:var(--accent);color:#fff;font-weight:600;text-decoration:none;cursor:grab}
-.hint{display:none;color:var(--warn);font-size:13px;margin:6px 0 0}
-button{margin-top:10px;padding:7px 14px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:inherit;font:inherit;cursor:pointer}
+/* __OUROMARK_THEME__ */
+.wordmark { font: 400 1.25rem/1 var(--serif); }
+.hero { margin: 2.5rem 0 0; font: 400 2rem/1.2 var(--serif); max-width: 30rem; }
+.lead { margin: 1rem 0 0; font-size: 1.0625rem; color: var(--lichen); max-width: 32rem; }
+.steps { margin: .4rem 0 0; padding-left: 1.2rem; }
+.steps li { margin: .35rem 0; }
+
+/* The bookmark, shown in a bookmarks bar, where it is going to live. */
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin: .9rem 0 0; padding: .4rem;
+  border: 1px solid var(--rule); border-radius: .5rem; background: var(--sheet);
+}
+.chip {
+  display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .8rem; border-radius: 999px;
+  font-size: .875rem; color: var(--lichen); white-space: nowrap;
+}
+.chip.sample { opacity: .6; }
+.chip.sample::before { content: ""; width: .75rem; height: .75rem; border-radius: .2rem; background: var(--rule); }
+.chip.bookmark {
+  border: 1.5px solid var(--verdigris); background: var(--paper); color: var(--ink);
+  font-weight: 600; text-decoration: none; cursor: grab;
+}
+.chip.bookmark:active { cursor: grabbing; }
+.chip.empty { border: 1.5px dashed var(--rule); }
+
+.trust { margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid var(--rule); }
+.trust h2 { margin: 0 0 .75rem; font: 400 1.25rem/1.3 var(--serif); }
+.trust ul { margin: 0; padding-left: 1.2rem; }
+.trust li { margin: .5rem 0; }
+footer { margin-top: 2.5rem; }
+kbd { padding: 0 .3rem; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: .25rem; font: .8rem var(--mono); }
 </style>
 </head>
 <body>
 <main>
-  <h1>💾 Install Ouromark</h1>
-  <p class="lead">A bookmark that backs up your bookmarks to your own private GitHub repository. Version <span id="version"></span>.</p>
+  <header class="masthead">
+    <!-- __OUROMARK_LOGO__ -->
+    <span class="wordmark">Ouromark</span>
+  </header>
 
-  <section>
-    <h2>1. Prepare GitHub (once)</h2>
-    <ol>
-      <li><a href="https://github.com/new" target="_blank" rel="noopener">Create a repository</a>: <b>Private</b>, with <b>Add a README</b> ticked.</li>
-      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a>: under <i>Repository access</i>, pick only this repository; under <i>Permissions</i>, set <b>Contents</b> to <b>Read and write</b>; choose an expiration date.</li>
-      <li>Store the token in your password manager. You will paste it at each backup.</li>
-    </ol>
+  <h1 class="hero">Keep every version of your bookmarks, in a GitHub repository you own.</h1>
+  <p class="lead">Ouromark is a bookmark. Export your bookmarks, click it, and it commits them to your private repository. No extension to install, no server, no account other than GitHub.</p>
+
+  <ol class="thread">
+    <li class="step" id="step-github">
+      <h2>Prepare GitHub</h2>
+      <ol class="steps">
+        <li><a href="https://github.com/new" target="_blank" rel="noopener">Create a repository</a>: private, with “Add a README” ticked.</li>
+        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a> for this repository only, with Contents set to Read and write, and an expiration date.</li>
+        <li>Keep the token in your password manager: you will paste it at each backup.</li>
+      </ol>
+    </li>
+
+    <li class="step" id="step-config">
+      <h2>Choose where it backs up</h2>
+      <label for="repo">Repository (owner/name, or its address)</label>
+      <input class="field" type="text" id="repo" placeholder="owner/my-bookmarks" autocomplete="off" spellcheck="false">
+      <label for="profile">Profile: backups go to a folder of this name</label>
+      <input class="field" type="text" id="profile" value="personal" autocomplete="off" spellcheck="false">
+      <label for="branch">Branch, if not the default one</label>
+      <input class="field" type="text" id="branch" autocomplete="off" spellcheck="false">
+      <label for="name">Bookmark name</label>
+      <input class="field" type="text" id="name" autocomplete="off">
+      <p class="note ko" id="error" role="alert"></p>
+    </li>
+
+    <li class="step" id="step-install">
+      <h2>Drag it into your bookmarks bar</h2>
+      <p class="note" id="waiting">Your bookmark appears here once the repository is filled in.</p>
+      <div id="result" hidden>
+        <div class="bar">
+          <span class="chip sample" aria-hidden="true">Mail</span>
+          <span class="chip sample" aria-hidden="true">Calendar</span>
+          <a class="chip bookmark" id="bookmark" href="#"></a>
+        </div>
+        <p class="note" id="hint">Drag it from here to the bookmarks bar at the top of your browser. Show the bar with <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> (<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> on Mac).</p>
+        <p class="note" id="size"></p>
+        <button class="button quiet" type="button" id="copy">Copy the bookmark address</button>
+        <p class="note" id="copied">If dragging does not work, copy the address, then in <code>chrome://bookmarks</code> use ⋮ menu, Add new bookmark, and paste it as the URL.</p>
+      </div>
+    </li>
+  </ol>
+
+  <section class="trust">
+    <h2>What the bookmark does with your token</h2>
+    <ul>
+      <li>It only talks to <code>api.github.com</code>. The page declares it, and your browser enforces it.</li>
+      <li>It never saves your token. You paste it at each backup, and it is gone when you close the tab.</li>
+      <li>It never updates itself. Its code only changes when you install a new version from this page.</li>
+      <li>Its code is public. Anyone can decode the bookmark and compare it with <a href="https://github.com/remirobichet/ouromark" target="_blank" rel="noopener">the source</a>.</li>
+    </ul>
   </section>
 
-  <section>
-    <h2>2. Configure the bookmark</h2>
-    <label for="repo">Repository (owner/name)</label>
-    <input type="text" id="repo" placeholder="owner/my-bookmarks" autocomplete="off" spellcheck="false">
-    <label for="profile">Profile: its backups go to the folder of the same name</label>
-    <input type="text" id="profile" value="personal" autocomplete="off" spellcheck="false">
-    <label for="branch">Branch (optional, the default branch otherwise)</label>
-    <input type="text" id="branch" autocomplete="off" spellcheck="false">
-    <label for="name">Bookmark name</label>
-    <input type="text" id="name" autocomplete="off">
-    <p class="error" id="error" role="alert"></p>
-  </section>
-
-  <section id="result" hidden>
-    <h2>3. Install it</h2>
-    <ol>
-      <li>Show the bookmarks bar if it is hidden: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> (<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> on Mac).</li>
-      <li><b>Drag</b> this button into the bookmarks bar:<br>
-        <a class="bookmark" id="bookmark" href="#"></a>
-        <p class="hint" id="hint">Drag it into the bookmarks bar instead: the browser blocks opening it from this page.</p>
-      </li>
-      <li>To back up, export your bookmarks from <code>chrome://bookmarks</code> (⋮ → Export bookmarks), then click the new bookmark.</li>
-    </ol>
-    <p class="note" id="size"></p>
-    <p class="note">If dragging does not work, copy the address, then in <code>chrome://bookmarks</code>: ⋮ → Add new bookmark, and paste it as the URL.</p>
-    <button type="button" id="copy">Copy the bookmark address</button> <span class="note" id="copied"></span>
-  </section>
+  <footer class="note">Ouromark <span id="version"></span>, MIT license. <a href="https://github.com/remirobichet/ouromark" target="_blank" rel="noopener">Source code and documentation</a>.</footer>
 </main>
 <!-- The build replaces the placeholder below with the built tool page, as a JSON string. -->
 <script type="application/json" id="ouromark-page">__OUROMARK_PAGE__</script>
@@ -102,6 +133,13 @@ function toBase64(text) {
   return btoa(binary);
 }
 
+function showProgress(configured) {
+  $('step-github').classList.toggle('done', configured);
+  $('step-github').classList.toggle('current', !configured);
+  $('step-config').classList.toggle('done', configured);
+  $('step-install').classList.toggle('current', configured);
+}
+
 function update() {
   let config;
   try {
@@ -109,20 +147,23 @@ function update() {
   } catch (error) {
     $('error').textContent = $('repo').value.trim() ? error.message : '';
     $('result').hidden = true;
+    $('waiting').hidden = false;
+    showProgress(false);
     return;
   }
   $('error').textContent = '';
-  if (!nameEdited) $('name').value = `💾 Backup ${config.profile}`;
+  if (!nameEdited) $('name').value = `💾 Back up ${config.profile}`;
 
   // "<" is escaped so that the configuration cannot close its <script> tag.
   const json = JSON.stringify(config).replaceAll('<', '\\u003c');
   const html = page.replace(CONFIG_PLACEHOLDER, () => json);
   const link = $('bookmark');
   link.href = 'data:text/html;charset=utf-8;base64,' + toBase64(html);
-  link.textContent = $('name').value.trim() || `💾 Backup ${config.profile}`;
-  $('size').textContent = `Ouromark ${version} for ${config.repo}, profile ${config.profile}: a ${(link.href.length / 1024).toFixed(1)} KB address.`;
-  $('copied').textContent = '';
+  link.textContent = $('name').value.trim() || `💾 Back up ${config.profile}`;
+  $('size').textContent = `Backs up profile ${config.profile} to ${config.repo}${config.branch ? `, branch ${config.branch}` : ''}.`;
   $('result').hidden = false;
+  $('waiting').hidden = true;
+  showProgress(true);
 }
 
 for (const id of ['repo', 'profile', 'branch']) $(id).addEventListener('input', update);
@@ -133,15 +174,16 @@ $('name').addEventListener('input', () => {
 
 $('bookmark').addEventListener('click', event => {
   event.preventDefault();
-  $('hint').style.display = 'block';
+  $('hint').textContent = 'Drag it instead: browsers block opening it from this page. From your bookmarks bar, it opens normally.';
+  $('hint').className = 'note warn';
 });
 
 $('copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('bookmark').href);
-    $('copied').textContent = 'Copied.';
+    $('copied').textContent = 'Copied. In chrome://bookmarks, use ⋮ menu, Add new bookmark, and paste it as the URL.';
   } catch {
-    $('copied').textContent = 'Copy failed: right-click the button above, then Copy link address.';
+    $('copied').textContent = 'Copy failed: right-click the bookmark above, then Copy link address.';
   }
 });
 

@@ -11,6 +11,43 @@ const ROOT = new URL('../', import.meta.url);
 /** The installer fills this placeholder in the tool page with the bookmark's configuration. */
 export const CONFIG_PLACEHOLDER = '__OUROMARK_CONFIG__';
 
+/** The build replaces this comment, in the <style> of both pages, with the design system (src/theme.css). */
+export const THEME_PLACEHOLDER = '/* __OUROMARK_THEME__ */';
+
+/** Shrinks CSS: no comments, no needless whitespace. Enough for the hand-written theme. */
+export function minifyCss(css) {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{};,])\s*/g, '$1')
+    .replace(/:\s+/g, ':')
+    .replace(/;}/g, '}')
+    .trim();
+}
+
+/** Inserts the design system into a page. */
+export function insertTheme(html, theme) {
+  return replaceOnce(html, THEME_PLACEHOLDER, minifyCss(theme));
+}
+
+/** The build replaces this comment, in both pages, with the logo (src/logo.svg) as inline SVG. */
+export const LOGO_PLACEHOLDER = '<!-- __OUROMARK_LOGO__ -->';
+
+/** Shrinks SVG markup: no comments, no whitespace between tags. */
+export function minifySvg(svg) {
+  return svg.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+}
+
+/** Inserts the logo inline, so that it needs no image request. */
+export function insertLogo(html, logo) {
+  return replaceOnce(html, LOGO_PLACEHOLDER, minifySvg(logo));
+}
+
+/** The logo as a data: URL, for the installer's favicon. */
+export function faviconUrl(logo) {
+  return 'data:image/svg+xml,' + encodeURIComponent(minifySvg(logo));
+}
+
 /** Returns the content of the page's single inline <script> (data blocks with a type are ignored). */
 export function inlineScript(html) {
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -30,9 +67,10 @@ export function pinScript(html) {
   return replaceOnce(html, '__SCRIPT_HASH__', scriptHash(inlineScript(html)));
 }
 
-/** Fills the tool page's version, then pins its final script. */
-export function buildPage(html, { version }) {
-  const page = pinScript(replaceOnce(html, '__VERSION__', version));
+/** Fills the tool page's design system, logo, favicon and version, then pins its final script. */
+export function buildPage(html, { version, theme, logo }) {
+  const styled = replaceOnce(insertLogo(insertTheme(html, theme), logo), '__OUROMARK_FAVICON__', faviconUrl(logo));
+  const page = pinScript(replaceOnce(styled, '__VERSION__', version));
   if (page.split(CONFIG_PLACEHOLDER).length !== 2) {
     throw new Error(`Expected ${CONFIG_PLACEHOLDER} exactly once in the tool page.`);
   }
@@ -48,9 +86,10 @@ export function embedPage(installerHtml, pageHtml) {
   return replaceOnce(installerHtml, '__OUROMARK_PAGE__', json);
 }
 
-/** Embeds the tool page, then pins the installer's own script. */
-export function buildInstaller(installerHtml, pageHtml) {
-  return pinScript(embedPage(installerHtml, pageHtml));
+/** Fills the installer's design system, logo and favicon, embeds the tool page, then pins the installer's own script. */
+export function buildInstaller(installerHtml, pageHtml, { theme, logo }) {
+  const styled = replaceOnce(insertLogo(insertTheme(installerHtml, theme), logo), '__OUROMARK_FAVICON__', faviconUrl(logo));
+  return pinScript(embedPage(styled, pageHtml));
 }
 
 function replaceOnce(text, placeholder, value) {
@@ -68,8 +107,10 @@ export async function readSource(path) {
 
 async function main() {
   const { version } = JSON.parse(await readSource('package.json'));
-  const page = buildPage(await readSource('src/ouromark.html'), { version });
-  const installer = buildInstaller(await readSource('installer/index.html'), page);
+  const theme = await readSource('src/theme.css');
+  const logo = await readSource('src/logo.svg');
+  const page = buildPage(await readSource('src/ouromark.html'), { version, theme, logo });
+  const installer = buildInstaller(await readSource('installer/index.html'), page, { theme, logo });
 
   const dist = new URL('dist/', ROOT);
   await mkdir(dist, { recursive: true });

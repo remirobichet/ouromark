@@ -8,78 +8,68 @@
 
   Only api.github.com can be reached. The build puts the SHA-256 of the inline
   script below into script-src, so no other script can run in this page.
+  img-src data: only allows images written inside the page itself (the favicon):
+  they make no network request.
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; style-src 'unsafe-inline'; script-src '__SCRIPT_HASH__'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; img-src data:; style-src 'unsafe-inline'; script-src '__SCRIPT_HASH__'; base-uri 'none'; form-action 'none'">
 <meta name="ouromark" content="__VERSION__">
+<link rel="icon" href="__OUROMARK_FAVICON__">
 <title>Ouromark</title>
 <style>
-:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--muted:#5d6675;--line:#e2e5ea;--ok:#127a3a;--ko:#b42318;--warn:#9a6700;--accent:#2f5bd3}
-@media (prefers-color-scheme:dark){:root{--bg:#15181d;--card:#1d2128;--fg:#e8eaee;--muted:#9aa3b2;--line:#2d333c;--ok:#4ac27a;--ko:#ff7b72;--warn:#e3b341;--accent:#7aa2ff}}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
-main{max-width:680px;margin:32px auto;padding:0 16px}
-header{margin-bottom:18px}
-h1{font-size:22px;margin:0}
-h2{font-size:16px;margin:0 0 8px}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px}
-a{color:var(--accent)}
-label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input[type=text],input[type=password]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit}
-.muted{color:var(--muted);margin:2px 0 0}
-.note{font-size:13px;color:var(--muted);margin:6px 0 0}
-.note.first{margin:0 0 10px}
-.drop{margin:0;padding:22px;border:2px dashed var(--line);border-radius:8px;text-align:center;font-size:15px;cursor:pointer}
-.drop.over{border-color:var(--accent);color:var(--fg)}
-dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
-dt{color:var(--muted)}
-dd{margin:0;word-break:break-word}
-button{margin-top:14px;padding:9px 18px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button:disabled{opacity:.45;cursor:default}
-#status{min-height:1.5em;font-weight:600;margin:0 0 8px}
-.ok{color:var(--ok)}.ko{color:var(--ko)}.warn{color:var(--warn)}
-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+/* __OUROMARK_THEME__ */
+.masthead h1 { margin: 0; font: 400 1.6rem/1.2 var(--serif); }
+#target { margin: .1rem 0 0; }
+.policy { margin-top: 3rem; }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>💾 Ouromark</h1>
-    <p class="muted" id="target"></p>
+  <header class="masthead">
+    <!-- __OUROMARK_LOGO__ -->
+    <div>
+      <h1>Ouromark</h1>
+      <p class="note" id="target"></p>
+    </div>
   </header>
 
-  <section id="setup" hidden>
-    <h2>Destination</h2>
-    <p class="note first">This page has no configuration. Install it with the installer to skip this step.</p>
-    <label for="repo">Repository (owner/name)</label>
-    <input type="text" id="repo" placeholder="owner/my-bookmarks" autocomplete="off" spellcheck="false">
-    <label for="profile">Profile</label>
-    <input type="text" id="profile" value="personal" autocomplete="off" spellcheck="false">
-    <label for="branch">Branch (leave empty for the default branch)</label>
-    <input type="text" id="branch" autocomplete="off" spellcheck="false">
-  </section>
+  <ol class="thread">
+    <li class="step" id="step-setup" hidden>
+      <h2>Choose where to back up</h2>
+      <p class="note">This copy of Ouromark is not set up. Install it from the installer to skip this step.</p>
+      <label for="repo">Repository (owner/name)</label>
+      <input class="field" type="text" id="repo" placeholder="owner/my-bookmarks" autocomplete="off" spellcheck="false">
+      <label for="profile">Profile</label>
+      <input class="field" type="text" id="profile" value="personal" autocomplete="off" spellcheck="false">
+      <label for="branch">Branch, if not the default one</label>
+      <input class="field" type="text" id="branch" autocomplete="off" spellcheck="false">
+    </li>
 
-  <section>
-    <h2>1. GitHub token</h2>
-    <input type="password" id="token" placeholder="github_pat_…" autocomplete="off" spellcheck="false" aria-label="GitHub token">
-    <p class="note">A fine-grained token with <b>Contents: Read and write</b> on this repository. It stays in this tab's memory and is forgotten when you close it.</p>
-  </section>
+    <li class="step" id="step-token">
+      <h2 id="token-title">Paste your GitHub token</h2>
+      <input class="field" type="password" id="token" placeholder="github_pat_…" autocomplete="off" spellcheck="false" aria-labelledby="token-title" aria-describedby="token-note">
+      <p class="note" id="token-note">It needs Contents: Read and write on this repository. It stays in this tab and is gone when you close it.</p>
+    </li>
 
-  <section>
-    <h2>2. Bookmarks export</h2>
-    <p class="note first">In <code>chrome://bookmarks</code>: ⋮ → Export bookmarks.</p>
-    <label class="drop" id="drop"><span id="drop-text">Drop the exported file here, or click to choose it.</span>
-      <input type="file" id="file" accept=".html,.htm,text/html" hidden>
-    </label>
-  </section>
+    <li class="step" id="step-export">
+      <h2 id="export-title">Drop your bookmarks export</h2>
+      <label class="drop" id="drop"><span id="drop-text">Drop the file here, or choose it</span>
+        <input type="file" id="file" accept=".html,.htm,text/html" aria-labelledby="export-title">
+      </label>
+      <p class="note">To export: open <code>chrome://bookmarks</code>, then ⋮ menu, Export bookmarks.</p>
+    </li>
 
-  <section id="preview" hidden>
-    <h2>3. Check and push</h2>
-    <dl id="summary"></dl>
-    <button type="button" id="push" disabled>Push</button>
-  </section>
+    <li class="step" id="step-backup">
+      <h2>Check and back up</h2>
+      <p class="note" id="waiting">A summary appears here once the token and the export are in.</p>
+      <div id="preview" hidden>
+        <dl class="facts" id="summary"></dl>
+        <button class="button" type="button" id="push" disabled>Back up</button>
+      </div>
+    </li>
+  </ol>
 
-  <p id="status" role="status"></p>
-  <p class="note" id="policy"></p>
+  <p class="status" id="status" role="status"></p>
+  <p class="note policy" id="policy"></p>
 </main>
 <!-- The installer replaces the placeholder below with this bookmark's configuration. -->
 <script type="application/json" id="ouromark-config">__OUROMARK_CONFIG__</script>
@@ -281,29 +271,56 @@ if (typeof document !== 'undefined') {
   const config = core.readConfig($('ouromark-config').textContent);
   const version = document.querySelector('meta[name="ouromark"]').content;
   let cleaned = null;   // the dropped export, cleaned
-  let fileName = '';
-  let plan = null;      // what Push will write, once GitHub has been read
+  let plan = null;      // what Back up will write, once GitHub has been read
+  let safe = false;     // GitHub holds this export: backed up now, or identical already
   let run = 0;          // to ignore answers to outdated reads
 
   if (config) {
-    $('target').textContent = `Profile ${config.profile} → ${config.repo}${config.branch ? ` (${config.branch})` : ''} · v${version}`;
+    $('target').textContent = `Backs up profile ${config.profile} to ${config.repo}${config.branch ? `, branch ${config.branch}` : ''}`;
   } else {
-    $('setup').hidden = false;
-    $('target').textContent = `v${version}`;
+    $('step-setup').hidden = false;
+    $('target').textContent = 'Not set up yet: choose where to back up below.';
   }
 
   // Without the security policy, building a function from a string would work.
   try {
     new Function('');
-    $('policy').textContent = '⚠ This browser does not enforce the security policy of this page.';
-    $('policy').className = 'note warn';
+    $('policy').textContent = `Ouromark ${version}. This browser does not enforce the security policy of this page.`;
+    $('policy').classList.add('warn');
   } catch {
-    $('policy').textContent = 'Security policy active: this page can only connect to api.github.com.';
+    $('policy').textContent = `Ouromark ${version}. Security policy active: this page can only connect to api.github.com.`;
+  }
+
+  function destinationIsValid() {
+    try {
+      destination();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Fills the nodes of the steps that are done, outlines the next one, and closes the ring when safe.
+  function showProgress() {
+    const steps = [
+      ['step-setup', destinationIsValid()],
+      ['step-token', $('token').value.trim() !== ''],
+      ['step-export', cleaned !== null],
+      ['step-backup', safe],
+    ];
+    let next = true;
+    for (const [id, done] of steps) {
+      $(id).classList.toggle('done', done);
+      $(id).classList.toggle('current', !done && next);
+      if (!done) next = false;
+    }
+    $('logo').classList.toggle('closed', safe);
+    $('push').hidden = safe;
   }
 
   function status(kind, text, link) {
     const element = $('status');
-    element.className = kind;
+    element.className = `status ${kind}`;
     element.replaceChildren(text);
     if (link) {
       const a = Object.assign(document.createElement('a'), { href: link.href, textContent: link.text, target: '_blank', rel: 'noopener' });
@@ -317,24 +334,32 @@ if (typeof document !== 'undefined') {
       Object.assign(document.createElement('dd'), { textContent: value, className: kind || '' }),
     ]));
     $('preview').hidden = false;
+    $('waiting').hidden = true;
+  }
+
+  function hideSummary() {
+    $('preview').hidden = true;
+    $('waiting').hidden = false;
   }
 
   function reset() {
     plan = null;
+    safe = false;
     $('push').disabled = true;
+    showProgress();
   }
 
   function destination() {
     return config || core.normalizeConfig({ repo: $('repo').value, profile: $('profile').value, branch: $('branch').value });
   }
 
-  // Reads the last backup and shows what Push would do.
+  // Reads the last backup and shows what Back up would do.
   async function prepare() {
     reset();
     if (!cleaned) return;
     const token = $('token').value.trim();
     if (!token) {
-      $('preview').hidden = true;
+      hideSummary();
       status('', 'Paste your GitHub token to continue.');
       return;
     }
@@ -355,33 +380,34 @@ if (typeof document !== 'undefined') {
       const previous = await github.readFile(target.repo, path, branch);
       if (id !== run) return;
 
-      let last = 'none, this is the first backup';
+      let last = 'None yet, this is the first backup';
       if (previous) {
         try {
           const before = core.cleanExport(previous.text);
           last = `${core.plural(before.bookmarks, 'bookmark')} in ${core.plural(before.folders, 'folder')}`;
         } catch {
-          last = 'present, but not in a format Ouromark can read';
+          last = 'Present, but not in a format Ouromark can read';
         }
       }
       showSummary([
-        ['File', fileName],
-        ['Bookmarks', `${core.plural(cleaned.bookmarks, 'bookmark')} in ${core.plural(cleaned.folders, 'folder')}`],
+        ['Export', `${core.plural(cleaned.bookmarks, 'bookmark')} in ${core.plural(cleaned.folders, 'folder')}`],
         ...(cleaned.removed ? [['Left out', `${core.plural(cleaned.removed, 'Ouromark bookmark')}`]] : []),
         ['Last backup', last],
-        ['Destination', `${target.repo} › ${branch} › ${path}`],
+        ['Saved to', `${path} in ${target.repo}, branch ${branch}`],
         ...(repository.isPrivate ? [] : [['Warning', 'This repository is public: anyone can read these bookmarks.', 'warn']]),
       ]);
       if (previous && previous.text === cleaned.html) {
-        status('ok', 'Identical to the last backup: nothing to push.');
+        safe = true;
+        showProgress();
+        status('ok', 'Already backed up: this export is identical to the last backup.');
         return;
       }
       plan = { github, target, branch, path, sha: previous?.sha, cleaned };
       $('push').disabled = false;
-      status('', 'Ready. Check the summary, then push.');
+      status('', '');
     } catch (error) {
       if (id !== run) return;
-      $('preview').hidden = true;
+      hideSummary();
       status('ko', error.message);
     }
   }
@@ -390,13 +416,15 @@ if (typeof document !== 'undefined') {
     const current = plan;
     if (!current) return;
     reset();
-    status('', 'Pushing…');
+    status('', 'Backing up…');
     try {
       const message = core.commitMessage(current.target.profile, current.cleaned.bookmarks, new Date());
       const result = await current.github.writeFile(current.target.repo, current.path, current.branch, {
         text: current.cleaned.html, sha: current.sha, message,
       });
-      status('ok', `Backed up: ${message}.`, { href: result.commitUrl, text: 'See the commit on GitHub' });
+      safe = true;
+      showProgress();
+      status('ok', `Backed up to ${current.target.repo}.`, { href: result.commitUrl, text: 'See the commit' });
     } catch (error) {
       status('ko', error.message);
     }
@@ -404,14 +432,15 @@ if (typeof document !== 'undefined') {
 
   async function useFile(file) {
     if (!file) return;
-    reset();
-    $('preview').hidden = true;
     cleaned = null;
-    fileName = file.name;
+    reset();
+    hideSummary();
     $('drop-text').textContent = file.name;
+    $('drop').classList.add('filled');
     try {
       cleaned = core.cleanExport(await file.text());
     } catch (error) {
+      $('drop').classList.remove('filled');
       status('ko', error.message);
       return;
     }
@@ -442,7 +471,7 @@ if (typeof document !== 'undefined') {
     });
   }
 
-  status('', config ? 'Paste your GitHub token, then drop your export.' : 'Fill in the destination, paste your GitHub token, then drop your export.');
+  showProgress();
 }
 </script>
 </body>
