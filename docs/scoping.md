@@ -115,7 +115,7 @@ This single file plays two roles: its differences between versions are readable 
 ## 8. Known limitations
 
 - Manual backup: the history only exists on the days you remember to export. This is the main limitation.
-- The token has to be pasted again at each opening.
+- The token has to be pasted again at each opening. Password manager extensions cannot fill it (see §10).
 - Restoring adds the imported bookmarks instead of replacing the current ones: tidying up stays manual.
 - The tool relies on a Chrome rule that allows opening a `data:` page from a bookmark. If Chrome changes it, the fallback is to open the page as a local file.
 - Desktop only: bookmark export does not exist on mobile.
@@ -138,3 +138,7 @@ Confirmed on 2026-12-17:
 - **Installer**: hosted on GitHub Pages.
 - **V1 browsers**: Chromium-based desktop browsers (Chrome, Edge, Brave).
 - **Language**: everything in English (code, docs, interface). Internationalization comes later.
+
+Confirmed on 2026-12-17, for 0.3.0:
+
+- **No autofill of the token by password manager extensions.** Tested with Bitwarden: it offers nothing on the `data:` page, even with a sign-in form, nor on the page opened as a local file with file access allowed. Only a page hosted on a real domain would work, and that would let the code that sees the token change without the user (§7). The page keeps the paste: the token field has the focus at opening, <kbd>Enter</kbd> reads GitHub, and the tab title names the profile for managers that type into any window (KeePass Auto-Type).

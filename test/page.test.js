@@ -115,6 +115,24 @@ describe('configuration', () => {
   });
 });
 
+describe('pageTitle', () => {
+  it('names the tab after the profile', () => {
+    assert.equal(core.pageTitle({ repo: 'me/b', profile: 'work', branch: '' }), 'Ouromark · work');
+    assert.equal(core.pageTitle(null), 'Ouromark');
+  });
+});
+
+describe('exportHelp', () => {
+  it('gives the shortcut, the address and the menu of each browser', () => {
+    assert.deepEqual(plain(core.exportHelp('chrome', false)),
+      { keys: ['Ctrl', 'Shift', 'O'], manager: 'bookmarks manager', address: 'chrome://bookmarks', menu: '⋮ menu, Export bookmarks' });
+    assert.deepEqual(plain(core.exportHelp('chrome', true)).keys, ['⌘', 'Option', 'B']);
+    assert.equal(core.exportHelp('brave', false).address, 'brave://bookmarks');
+    assert.deepEqual(plain(core.exportHelp('edge', false)),
+      { keys: ['Ctrl', 'Shift', 'O'], manager: 'favorites', address: 'edge://favorites', menu: '⋯ menu, Export favorites' });
+  });
+});
+
 describe('GitHub calls', () => {
   /** A fake fetch answering from a list of [status, body] pairs, recording the requests. */
   function fakeGitHub(...answers) {

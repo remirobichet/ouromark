@@ -32,13 +32,19 @@ If dragging does not work, use **Copy the bookmark address**, then in `chrome://
 
 ## Back up
 
-1. In `chrome://bookmarks`: ⋮ → **Export bookmarks**.
+1. Open the bookmarks manager with <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> (<kbd>⌘</kbd> + <kbd>Option</kbd> + <kbd>B</kbd> on Mac), or at `chrome://bookmarks`, then ⋮ → **Export bookmarks**. In Edge: `edge://favorites`, then ⋯ → **Export favorites**. The Ouromark page shows the shortcut for your browser.
 2. Click the Ouromark bookmark.
 3. Paste the token.
 4. Drop the exported file on the page.
 5. Check the summary, then click **Back up**. The page links to the new commit.
 
 If nothing changed since the last backup, the page says it is already backed up, and there is nothing to do.
+
+## Paste the token from a password manager
+
+Password manager extensions (Bitwarden, 1Password…) cannot fill the token: they do not run on a `data:` page, nor on the page opened as a local file. Copy the token from the manager instead: the token field has the focus when the page opens, so paste it, then press <kbd>Enter</kbd> to read GitHub at once.
+
+Managers that type into any window, such as KeePass or KeePassXC Auto-Type, can fill it: the tab is titled after the profile (`Ouromark · personal`). In the token's entry, set the window to match to `Ouromark · personal*` and the sequence to `{PASSWORD}{ENTER}`.
 
 ## Update
 

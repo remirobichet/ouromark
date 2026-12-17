@@ -46,7 +46,10 @@
 
     <li class="step" id="step-token">
       <h2 id="token-title">Paste your GitHub token</h2>
-      <input class="field" type="password" id="token" placeholder="github_pat_…" autocomplete="off" spellcheck="false" aria-labelledby="token-title" aria-describedby="token-note">
+      <!-- A form only so that Enter reads GitHub at once. It is never submitted. -->
+      <form id="token-form">
+        <input class="field" type="password" id="token" placeholder="github_pat_…" autocomplete="off" spellcheck="false" aria-labelledby="token-title" aria-describedby="token-note">
+      </form>
       <p class="note" id="token-note">It needs Contents: Read and write on this repository. It stays in this tab and is gone when you close it.</p>
     </li>
 
@@ -55,7 +58,7 @@
       <label class="drop" id="drop"><span id="drop-text">Drop the file here, or choose it</span>
         <input type="file" id="file" accept=".html,.htm,text/html" aria-labelledby="export-title">
       </label>
-      <p class="note">To export: open <code>chrome://bookmarks</code>, then ⋮ menu, Export bookmarks.</p>
+      <p class="note" id="export-help">To export: open <code>chrome://bookmarks</code>, then ⋮ menu, Export bookmarks.</p>
     </li>
 
     <li class="step" id="step-backup">
@@ -177,6 +180,28 @@ const core = (() => {
     return { repo, profile, branch };
   }
 
+  /**
+   * The tab title, "Ouromark · personal": tells profiles apart, and lets managers that type
+   * into any window (KeePass Auto-Type…) find the profile's token.
+   */
+  function pageTitle(target) {
+    return target ? `Ouromark · ${target.profile}` : 'Ouromark';
+  }
+
+  /**
+   * How to export in this browser ('chrome', 'edge' or 'brave'). A page cannot link to
+   * chrome://bookmarks: browsers block it. So it gives the shortcut that opens the manager.
+   */
+  function exportHelp(browser, mac) {
+    const edge = browser === 'edge';
+    return {
+      keys: mac ? (edge ? ['⌘', 'Shift', 'O'] : ['⌘', 'Option', 'B']) : ['Ctrl', 'Shift', 'O'],
+      manager: edge ? 'favorites' : 'bookmarks manager',
+      address: { edge: 'edge://favorites', brave: 'brave://bookmarks' }[browser] ?? 'chrome://bookmarks',
+      menu: edge ? '⋯ menu, Export favorites' : '⋮ menu, Export bookmarks',
+    };
+  }
+
   /** The configuration written by the installer, or null if there is none. */
   function readConfig(text) {
     try {
@@ -262,7 +287,7 @@ const core = (() => {
     };
   }
 
-  return { cleanExport, isOuromarkUrl, utf8ToBase64, base64ToUtf8, plural, commitMessage, normalizeConfig, readConfig, connect };
+  return { cleanExport, isOuromarkUrl, utf8ToBase64, base64ToUtf8, plural, commitMessage, normalizeConfig, pageTitle, exportHelp, readConfig, connect };
 })();
 
 // The page itself.
@@ -282,6 +307,18 @@ if (typeof document !== 'undefined') {
     $('target').textContent = 'Not set up yet: choose where to back up below.';
   }
 
+  // "Press Ctrl + Shift + O to open the bookmarks manager (chrome://bookmarks), then ⋮ menu, Export bookmarks."
+  {
+    const brands = navigator.userAgentData?.brands?.map(b => b.brand) ?? [];
+    const browser = 'brave' in navigator ? 'brave'
+      : brands.includes('Microsoft Edge') || /\bEdg\//.test(navigator.userAgent) ? 'edge' : 'chrome';
+    const mac = /mac/i.test(navigator.userAgentData?.platform ?? navigator.platform);
+    const help = core.exportHelp(browser, mac);
+    const keys = help.keys.flatMap((key, i) => [...(i ? [' + '] : []), Object.assign(document.createElement('kbd'), { textContent: key })]);
+    const address = Object.assign(document.createElement('code'), { textContent: help.address });
+    $('export-help').replaceChildren('Press ', ...keys, ` to open the ${help.manager} (`, address, `), then ${help.menu}.`);
+  }
+
   // Without the security policy, building a function from a string would work.
   try {
     new Function('');
@@ -291,19 +328,21 @@ if (typeof document !== 'undefined') {
     $('policy').textContent = `Ouromark ${version}. Security policy active: this page can only connect to api.github.com.`;
   }
 
-  function destinationIsValid() {
+  function destinationOrNull() {
     try {
-      destination();
-      return true;
+      return destination();
     } catch {
-      return false;
+      return null;
     }
   }
 
+
   // Fills the nodes of the steps that are done, outlines the next one, and closes the ring when safe.
   function showProgress() {
+    const target = destinationOrNull();
+    document.title = core.pageTitle(target);
     const steps = [
-      ['step-setup', destinationIsValid()],
+      ['step-setup', target !== null],
       ['step-token', $('token').value.trim() !== ''],
       ['step-export', cleaned !== null],
       ['step-backup', safe],
@@ -462,6 +501,13 @@ if (typeof document !== 'undefined') {
   $('drop').addEventListener('dragenter', () => $('drop').classList.add('over'));
   $('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
 
+  // Enter in the token field reads GitHub now, instead of sending the form.
+  $('token-form').addEventListener('submit', event => {
+    event.preventDefault();
+    clearTimeout(typing);
+    prepare();
+  });
+
   let typing;
   for (const id of ['token', 'repo', 'profile', 'branch']) {
     $(id).addEventListener('input', () => {
@@ -472,6 +518,7 @@ if (typeof document !== 'undefined') {
   }
 
   showProgress();
+  (config ? $('token') : $('repo')).focus();
 }
 </script>
 </body>

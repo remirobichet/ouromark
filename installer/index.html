@@ -24,8 +24,6 @@
   display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .8rem; border-radius: 999px;
   font-size: .875rem; color: var(--lichen); white-space: nowrap;
 }
-.chip.sample { opacity: .6; }
-.chip.sample::before { content: ""; width: .75rem; height: .75rem; border-radius: .2rem; background: var(--rule); }
 .chip.bookmark {
   border: 1.5px solid var(--verdigris); background: var(--paper); color: var(--ink);
   font-weight: 600; text-decoration: none; cursor: grab;
@@ -38,7 +36,6 @@
 .trust ul { margin: 0; padding-left: 1.2rem; }
 .trust li { margin: .5rem 0; }
 footer { margin-top: 2.5rem; }
-kbd { padding: 0 .3rem; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: .25rem; font: .8rem var(--mono); }
 </style>
 </head>
 <body>
@@ -79,8 +76,6 @@ kbd { padding: 0 .3rem; border: 1px solid var(--rule); border-bottom-width: 2px;
       <p class="note" id="waiting">Your bookmark appears here once the repository is filled in.</p>
       <div id="result" hidden>
         <div class="bar">
-          <span class="chip sample" aria-hidden="true">Mail</span>
-          <span class="chip sample" aria-hidden="true">Calendar</span>
           <a class="chip bookmark" id="bookmark" href="#"></a>
         </div>
         <p class="note" id="hint">Drag it from here to the bookmarks bar at the top of your browser. Show the bar with <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> (<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> on Mac).</p>

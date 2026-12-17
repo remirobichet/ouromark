@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, any version may change the format or the behavior.
 
+## 0.3.0 (2026-12-17)
+
+- The token field has the focus when the page opens, and <kbd>Enter</kbd> in it reads GitHub at once.
+- The tab is titled after the profile (`Ouromark · personal`), so that managers like KeePass Auto-Type find the right token. Extensions such as Bitwarden cannot fill it: see "Paste the token from a password manager" in `docs/install.md`.
+- To export, the page gives the shortcut that opens the bookmarks manager (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>), with the address and menu of the browser in use: Chrome, Edge or Brave. A link cannot do it: browsers block links to `chrome://` pages.
+- Installer: the bookmarks bar no longer shows the sample "Mail" and "Calendar" bookmarks, which looked like real ones. Only the Ouromark bookmark is left to drag.
+
 ## 0.2.0 (2026-12-17)
 
 - New design shared by both pages: steps on a single thread, light and dark themes. See `docs/design-system.md`.

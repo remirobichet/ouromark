@@ -1,7 +1,7 @@
 {
   "name": "ouromark",
-  "version": "0.2.0",
-  "description": "A bookmark that backs up your Chrome bookmarks to a private GitHub repository, with full history.",
+  "version": "0.3.0",
+  "description": "🐍🔖 A bookmark that backs up your Chrome bookmarks to a private GitHub repository, with full history.",
   "private": true,
   "type": "module",
   "license": "MIT",

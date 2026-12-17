@@ -15,6 +15,8 @@ Setup: `npm run build`, then open `dist/index.html` in the browser. Use a privat
 | 7 | `node scripts/make-large-export.js`, then back up `dist/large-export.html` twice | First backup works; second says "Already backed up" (the file is over 1 MB, so it is read in raw mode) |
 | 8 | Use a wrong token, then a token without write access | Clear error messages, nothing backed up |
 | 9 | Install a second profile in the same repository, back it up | It writes to its own folder |
+| 10 | Open the bookmark, look at the tab, then press <kbd>Enter</kbd> in the token field | The tab reads `Ouromark · <profile>`, the token field has the focus, <kbd>Enter</kbd> reads GitHub without reloading the page and with no security policy error in the console |
+| 11 | Press the shortcut shown under "Drop your bookmarks export" | It opens the bookmarks manager (favorites in Edge), and the address and menu shown match this browser |
 
 ## Results
 

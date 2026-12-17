@@ -82,6 +82,7 @@ Single left-aligned column, 36rem wide at most. The thread sits in a 2.25rem lef
 | `.facts` | Key and value list (`<dl>`). |
 | `.status` | One-line message under the steps. `.ok`, `.ko` (error), `.warn`. |
 | `.note` | Secondary explanation. |
+| `kbd` | A key of a keyboard shortcut, such as <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>. |
 
 Radii follow the role: 0.375rem for fields and buttons, 0.5rem for larger surfaces, fully round for the bookmark and the nodes.
 
