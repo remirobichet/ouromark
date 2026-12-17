@@ -25,6 +25,10 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
+<p align="center">
+  <img src="docs/intro.gif" width="800" alt="A 30-second tour: a Recipes folder deleted on one device disappears from every synced browser; the Ouromark bookmark backs up the bookmarks to a GitHub repository, shows the diff of what changed, and downloads an earlier version whose import brings Recipes back.">
+</p>
+
 Never lose your Chrome bookmarks again, and keep their whole history. No extension, no server.
 
 Ouromark is a self-contained HTML page that lives inside a bookmark (a `data:` URL). Click it, drop your bookmarks export, and it commits a cleaned-up copy to your own private GitHub repository. The Git history becomes the history of your bookmarks.
