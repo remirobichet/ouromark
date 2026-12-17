@@ -54,16 +54,16 @@ The prototype pages are archived in [`poc/`](../poc/).
 1. Create a private repository, ticking "Add a README".
 2. Create a fine-grained token restricted to that repository, with the **Contents: Read and write** permission and an expiration date. Store it in your password manager.
 3. Open the installer and fill in the repository (`owner/name`) and the profile (`personal`, `work`…).
-4. Drag the generated bookmark into the bar, for example "💾 Backup personal".
+4. Drag the generated bookmark into the bar, for example "💾 Back up personal".
 
 ### Backup
 
 1. `chrome://bookmarks` → ⋮ → **Export bookmarks**.
-2. Click the "💾 Backup personal" bookmark.
+2. Click the "💾 Back up personal" bookmark.
 3. Paste the token.
 4. Drop the exported file.
 5. Check the preview: number of bookmarks and folders, or "identical to the last backup".
-6. Click **Push**: the commit is created and the tool shows a link to it on GitHub.
+6. Click **Back up**: the commit is created and the tool shows a link to it on GitHub.
 
 ### Restore
 
@@ -136,7 +136,7 @@ This single file plays two roles: its differences between versions are readable 
 
 Confirmed on 2026-12-17:
 
-- **A single cleaned HTML file**, instead of "cleaned file + regenerated HTML". V1 has no restore in the tool, so nothing could regenerate the HTML. This format covers both needs.
+- **A single cleaned HTML file**, instead of "cleaned file + regenerated HTML". At the time, V1 had no restore in the tool, so nothing could regenerate the HTML. This format covers both needs. Since 0.4.0 the tool restores by downloading this same file, which imports as it is.
 - **License**: MIT.
 - **Installer**: hosted on GitHub Pages.
 - **V1 browsers**: Chromium-based desktop browsers (Chrome, Edge, Brave).
