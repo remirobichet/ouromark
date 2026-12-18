@@ -25,4 +25,4 @@ Setup: `npm run build`, then open `dist/index.html` in the browser. Use a privat
 
 | Date | Version | Browser | Result |
 |------|---------|---------|--------|
-| | | | |
+| 2026-12-18 | 0.4.0 + unreleased (`534f090`) | Chrome | All 14 checks pass |
