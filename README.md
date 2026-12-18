@@ -99,6 +99,7 @@ src/ouromark.html      The tool: the page stored in the bookmark
 src/theme.css          The design system, shared by both pages
 src/logo.svg           The logo, inserted inline in both pages
 docs/logo-dark.svg     The same logo for dark backgrounds, used by this README
+docs/social-preview.png The image GitHub shows when the repository's link is shared
 installer/index.html   The installer, published on GitHub Pages
 scripts/build.js       Builds dist/ from the files above
 scripts/make-large-export.js  Writes a large fake export, for manual tests
