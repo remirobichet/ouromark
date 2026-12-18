@@ -4,6 +4,8 @@
 //   node scripts/make-large-export.js [number of bookmarks, 20000 by default]
 
 import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const ICON = 'data:image/png;base64,' + 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9h'.repeat(20);
 
@@ -30,7 +32,9 @@ export function largeExport(count) {
   return lines.join('\n') + '\n';
 }
 
-if (import.meta.main) {
+// Run directly (node scripts/make-large-export.js), not imported by the tests. import.meta.main would say it,
+// but it only exists from Node 24.2.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const count = Number(process.argv[2] ?? 20000);
   const dist = new URL('../dist/', import.meta.url);
   await mkdir(dist, { recursive: true });

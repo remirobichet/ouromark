@@ -6,7 +6,7 @@ Ouromark downloads the backup to restore; the browser imports it. No page can wr
 
 1. Click the bookmark of the profile, for example "💾 Back up personal", and paste your token.
 2. Open **Restore a previous backup**, under the steps. It lists the 20 most recent backups of the profile, newest first, with their date and number of bookmarks.
-3. Click **Download** next to the version to restore. The file is saved as `bookmarks-<profile>-<date>.html`.
+3. Click **Download** next to the version to restore. The file is saved as `bookmarks-<profile>-<date>-<time>.html`, for example `bookmarks-personal-2026-12-16-1750.html`.
 4. Open the bookmarks manager (<kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>, or `chrome://bookmarks`), then ⋮ menu → **Import bookmarks**, and choose the downloaded file. In Edge: favorites, ⋯ menu → **Import favorites**.
 
 Under each date, the number of bookmarks is a link to the backup's commit on GitHub, to see what changed. For backups older than the 20 listed, follow the link to the history on GitHub under the list.

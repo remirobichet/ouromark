@@ -18,7 +18,7 @@ Setup: `npm run build`, then open `dist/index.html` in the browser. Use a privat
 | 10 | Open the bookmark, look at the tab, then press <kbd>Enter</kbd> in the token field | The tab reads `Ouromark · <profile>`, the token field has the focus, <kbd>Enter</kbd> reads GitHub without reloading the page and with no security policy error in the console |
 | 11 | Press the shortcut shown under "Drop your bookmarks export" | It opens the bookmarks manager (favorites in Edge), and the address and menu shown match this browser |
 | 12 | Open **Restore a previous backup** before pasting the token, then paste it | First it asks for the token, then it lists the backups, newest first, with their date and number of bookmarks |
-| 13 | Click **Download** on an older backup, then import the file in the bookmarks manager | The browser saves `bookmarks-<profile>-<date>.html` without asking for a permission, the status gives its number of bookmarks, and the import adds a folder holding that version, with folders and order preserved |
+| 13 | Click **Download** on an older backup, then import the file in the bookmarks manager | The browser saves `bookmarks-<profile>-<date>-<time>.html` without asking for a permission, the status gives its number of bookmarks, and the import adds a folder holding that version, with folders and order preserved |
 | 14 | In a profile that has never been backed up, open **Restore a previous backup** | "There is no backup of this profile yet." |
 
 ## Results

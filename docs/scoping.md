@@ -95,11 +95,11 @@ This single file plays two roles: its differences between versions are readable 
 
 - No commit if the content has not changed.
 - Commit message like `personal · 1,234 bookmarks · 2026-12-16 17:50`.
-- The tool's own bookmark (about 12 KB of URL) is removed from the backup.
+- The tool's own bookmark (about 50 KB of URL) is removed from the backup.
 
 ## 6. Architecture
 
-- A single source page (HTML, CSS and JS in the same file), with no dependency at all. It contacts nothing but `api.github.com`.
+- A single page (HTML, CSS and JS inline), with no dependency at all. Its source is `src/ouromark.html`; the build inserts the shared `src/theme.css` and `src/logo.svg` into it. It contacts nothing but `api.github.com`.
 - The installer embeds this page as a template. It inserts the configuration (repository, profile, branch), encodes it as a `data:` URL and turns it into a link to drag into the bar.
 - The configuration is not secret, so it is stored in the bookmark. The token never is: it is typed at each opening and only lives in the tab's memory.
 - Safeguard: a security policy (CSP) declared in the page only allows connections to `api.github.com`. It is a verifiable guarantee that the token goes nowhere else.

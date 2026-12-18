@@ -81,7 +81,7 @@ Single left-aligned column, 36rem wide at most. The thread sits in a 2.25rem lef
 | `.button` | The one primary action of a step. `.button.quiet` for secondary actions. |
 | `.facts` | Key and value list (`<dl>`). |
 | `.aside` | A secondary task folded under the steps (`<details>`), off the thread, such as restoring. Its `.status` aligns with its content. |
-| `.versions` | A list of versions, newest first, each row with its own small `.button.quiet`. It scrolls past about eight rows. |
+| `.versions` | A list of versions, newest first, each row with its own small `.button.quiet`. It scrolls past about six rows. |
 | `.status` | One-line message under the steps. `.ok`, `.ko` (error), `.warn`. |
 | `.note` | Secondary explanation. |
 | `kbd` | A key of a keyboard shortcut, such as <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>. |

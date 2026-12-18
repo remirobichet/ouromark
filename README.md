@@ -53,7 +53,7 @@ To restore, the same bookmark lists your recent backups and downloads the one yo
 
 ## Trust
 
-- **One readable file, no dependency.** The page that sees your token is a single HTML file in [`src/`](src/).
+- **Readable source, no dependency.** The page that sees your token is built from three files in [`src/`](src/): `ouromark.html`, with all its code, plus the shared `theme.css` and `logo.svg`. [`scripts/build.js`](scripts/build.js) puts them together.
 - **GitHub only.** A Content Security Policy declared in the page only allows network connections to `api.github.com`.
 - **Your token is never stored.** It is typed at each use and only lives in the tab's memory.
 - **No automatic update.** The code inside your bookmark only changes when you reinstall it. Anyone can decode the bookmark's URL and compare it with the published source.

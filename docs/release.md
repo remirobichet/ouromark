@@ -11,7 +11,7 @@ The installer is published on GitHub Pages at <https://remirobichet.github.io/ou
 
 1. Run the [manual tests](manual-tests.md) on a build of the version, and record the result.
 2. In `package.json`, set `version` to the new version (see below).
-3. In `CHANGELOG.md`, replace "(unreleased)" with the date.
+3. In `CHANGELOG.md`, rename the `## Unreleased` heading to the version and the date, for example `## 1.0.0 (2026-12-18)`.
 4. Commit, then tag and push:
 
    ```sh
@@ -20,7 +20,7 @@ The installer is published on GitHub Pages at <https://remirobichet.github.io/ou
    git push origin main v0.1.0
    ```
 
-5. Check the **Pages** run in the **Actions** tab, then open the installer and check the version shown at the top.
+5. Check the **Pages** run in the **Actions** tab, then open the installer and check the version shown at the bottom.
 6. Optional: create a GitHub release from the tag, with the changelog entry, and attach `dist/index.html` for those who prefer a downloaded installer.
 
 The workflow refuses to deploy if the tag does not match the version in `package.json`, or if the tests fail.

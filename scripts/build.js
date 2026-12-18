@@ -5,6 +5,8 @@
 
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -123,6 +125,8 @@ async function main() {
   console.log(`  dist/index.html     ${kb(installer)}`);
 }
 
-if (import.meta.main) {
+// Run directly (node scripts/build.js), not imported by the tests. import.meta.main would say it,
+// but it only exists from Node 24.2.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await main();
 }

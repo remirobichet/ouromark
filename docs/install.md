@@ -48,4 +48,4 @@ Managers that type into any window, such as KeePass or KeePassXC Auto-Type, can 
 
 ## Update
 
-Ouromark never updates itself: the code that sees your token only changes when you choose to. To update, open the installer again and replace your bookmark with the new one. The version is shown at the top of the page.
+Ouromark never updates itself: the code that sees your token only changes when you choose to. To update, open the installer again and replace your bookmark with the new one. The version is shown at the bottom of the page, in the installer and in the Ouromark page.
