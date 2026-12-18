@@ -2,8 +2,9 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Before 1.0.0, any version may change the format or the behavior.
 
-## Unreleased
+## 1.0.0 (2026-12-18)
 
+- First stable version: the V1 scope of `docs/scoping.md` is complete, and the manual tests pass in Chrome, Edge and Brave. From now on, a change to the backup format, the token permission or the commit messages needs a new major version.
 - The logo no longer bites its tail after a backup. Instead, it coils once as the page opens: the body grows from the tail and the head lands just before it. Then, every 5 seconds, its red forked tongue flicks at its tail. With reduced motion, it is drawn at rest, without its tongue.
 
 ## 0.4.0 (2026-12-17)

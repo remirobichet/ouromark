@@ -34,7 +34,7 @@ Never lose your Chrome bookmarks again, and keep their whole history. No extensi
 Ouromark is a self-contained HTML page that lives inside a bookmark (a `data:` URL). Click it, drop your bookmarks export, and it commits a cleaned-up copy to your own private GitHub repository. The Git history becomes the history of your bookmarks.
 
 > [!NOTE]
-> **Early development.** The backup and the restore work, and the [installer](https://remirobichet.github.io/ouromark/) is online. Until 1.0.0, the format and the behavior may still change. The scope of the first version is in [`docs/scoping.md`](docs/scoping.md).
+> **Stable since 1.0.0.** The backup format, the token permission and the commit messages only change in a new major version, announced in the [changelog](CHANGELOG.md). The scope of the first version is in [`docs/scoping.md`](docs/scoping.md).
 
 ## Why Ouromark?
 
